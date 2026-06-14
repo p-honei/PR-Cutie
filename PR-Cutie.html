@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PR Cutie 🎀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Itim&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --pink:#f4a6c0; --pink-deep:#e87fa6; --pink-soft:#fbe0eb; --pink-mist:#fdf6f9;
+    --lilac:#cdb4e8; --cream:#fff9fb; --ink:#6b4658; --muted:#b48da0; --line:#f3d4e1;
+    --ok:#5a9e6f; --okbg:#e6f4ec; --err:#d46a7e; --errbg:#fbe4e9; --warn:#c8975a; --warnbg:#fcefdd;
+    --table:#7aa86f; --tablebg:rgba(122,168,111,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Mali",sans-serif; background:var(--pink-mist); color:var(--ink);
+    line-height:1.6; padding:26px 20px; max-width:980px; margin:0 auto;
+    background-image:radial-gradient(circle at 12% 8%, #fbe0eb55 0, transparent 38%),
+                     radial-gradient(circle at 88% 4%, #cdb4e833 0, transparent 32%);}
+  header{text-align:center; margin-bottom:18px}
+  .logo{font-family:"Itim",cursive; font-size:2.6rem; color:var(--pink-deep); line-height:1.1}
+  .logo .bow{display:inline-block; animation:sway 3s ease-in-out infinite; transform-origin:bottom center}
+  @keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+  .tagline{color:var(--muted); font-size:.92rem; margin-top:4px}
+
+  .tabs{display:flex; gap:8px; justify-content:center; margin:18px 0 22px}
+  .tab{font:inherit; font-weight:600; cursor:pointer; border:1.5px solid var(--line);
+       background:var(--cream); color:var(--muted); border-radius:16px 16px 0 0;
+       padding:11px 24px; transition:.15s; border-bottom:none}
+  .tab.active{background:var(--pink); color:#fff; border-color:var(--pink)}
+  .tab:hover:not(.active){background:var(--pink-soft); color:var(--ink)}
+
+  .pane{display:none} .pane.active{display:block}
+
+  .card{background:var(--cream); border:1.5px solid var(--line); border-radius:22px;
+    padding:20px 22px; margin-bottom:18px; box-shadow:0 6px 22px -12px #e87fa64d;}
+  .card h2{font-size:1.05rem; font-weight:700; display:flex; align-items:center; gap:11px; margin-bottom:14px}
+  .ico{width:34px;height:34px;border-radius:50%;background:var(--pink-soft);
+       display:grid;place-items:center;font-size:1.05rem;flex:none;
+       box-shadow:inset 0 0 0 2px #fff, 0 2px 6px -2px var(--pink)}
+
+  button{font:inherit; font-weight:600; cursor:pointer; border:none; border-radius:16px;
+         padding:11px 22px; transition:.18s; color:#fff}
+  .btn{background:var(--pink); box-shadow:0 4px 12px -4px var(--pink-deep)}
+  .btn:hover{background:var(--pink-deep); transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{background:#e9cdd8; cursor:not-allowed; box-shadow:none; transform:none}
+  .btn-soft{background:var(--pink-soft); color:var(--pink-deep)}
+  .btn-soft:hover{background:#f6cede}
+  .btn-lilac{background:var(--lilac)}
+  .btn-lilac:hover{background:#bda0dd}
+
+  .drop{border:2.5px dashed var(--pink); border-radius:18px; padding:30px; text-align:center;
+        color:var(--muted); cursor:pointer; transition:.18s; background:#fffafd}
+  .drop:hover,.drop.over{background:var(--pink-soft); color:var(--ink); border-color:var(--pink-deep)}
+  .drop.disabled{opacity:.45; pointer-events:none}
+  .drop .big{font-size:1.7rem; margin-bottom:6px}
+
+  .pill{display:inline-flex; align-items:center; gap:8px; font-size:.88rem; font-weight:600;
+        background:var(--okbg); color:var(--ok); padding:7px 15px; border-radius:20px; margin-top:12px}
+
+  #log{font-family:"Mali",monospace; font-size:.82rem; background:#fffafd;
+       border:1.5px solid var(--line); border-radius:16px; padding:15px;
+       max-height:280px; overflow:auto; white-space:pre-wrap}
+  .l-ok{color:var(--ok)} .l-err{color:var(--err)} .l-warn{color:var(--warn)} .l-dim{color:var(--muted)}
+
+  table{width:100%; border-collapse:separate; border-spacing:0; font-size:.8rem; margin-top:12px;
+        border-radius:14px; overflow:hidden; border:1.5px solid var(--line)}
+  th,td{padding:7px 9px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line)}
+  th{background:var(--pink-soft); color:var(--pink-deep); font-weight:700; white-space:nowrap;
+     border-bottom:1.5px solid var(--line)}
+  tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:#fffafd}
+  .scroll{overflow:auto; max-height:350px; border-radius:14px}
+
+  .hint{font-size:.82rem; color:var(--muted); margin-top:10px; line-height:1.5}
+  .hint b{color:var(--pink-deep)}
+  .route{font-weight:700}
+  .route-eng{color:var(--ok)} .route-all{color:var(--warn)}
+  input[type=file]{display:none}
+  .editable{background:#fffafd; border:1px dashed var(--line); border-radius:8px;
+            padding:2px 6px; min-width:38px; display:inline-block}
+  .editable:focus{outline:2px solid var(--pink); background:#fff}
+
+  .vm-toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+  label{font-size:.84rem; font-weight:600; color:var(--muted)}
+  select{font:inherit; font-weight:600; padding:9px 13px; border:1.5px solid var(--line);
+         border-radius:14px; background:#fffafd; color:var(--ink); cursor:pointer}
+  .legend{display:flex; gap:16px; font-size:.78rem; margin-bottom:10px; color:var(--muted)}
+  .legend span{display:flex; align-items:center; gap:6px}
+  .sw{width:14px;height:14px;border-radius:4px;border:2px solid}
+  .sw-single{border-color:var(--pink-deep);background:rgba(232,127,166,.12)}
+  .sw-table{border-color:var(--table);background:var(--tablebg)}
+  .canvas-wrap{position:relative; overflow:auto; border:1.5px solid var(--line);
+       border-radius:14px; background:#fbeef4; max-height:74vh}
+  #pdfCanvas{display:block}
+  #drawCanvas{position:absolute; top:0; left:0; cursor:crosshair}
+  .vm-empty{padding:54px 20px; text-align:center; color:var(--muted)}
+  .box-list{display:flex; flex-direction:column; gap:7px; max-height:300px; overflow:auto; margin-top:6px}
+  .box-item{display:flex; justify-content:space-between; align-items:center; background:#fffafd;
+       border:1px solid var(--line); border-radius:12px; padding:8px 12px; font-size:.82rem}
+  .box-item .meta{color:var(--muted); font-size:.72rem; font-family:monospace}
+  .tag{font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:10px; margin-left:6px}
+  .tag-single{background:rgba(232,127,166,.14); color:var(--pink-deep)}
+  .tag-table{background:var(--tablebg); color:var(--table)}
+  .del{background:none; border:none; color:var(--err); cursor:pointer; font-size:1rem; padding:0 4px}
+  .save-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+  .save-row button{flex:1; min-width:88px; font-size:.82rem; padding:9px 8px}
+  .status{font-size:.8rem; color:var(--ok); font-weight:600; margin-top:8px; min-height:18px}
+  .grid2{display:grid; grid-template-columns:1fr 300px; gap:16px; align-items:start}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+
+  @media (prefers-reduced-motion: reduce){.logo .bow{animation:none}.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="bow">🎀</span> PR Cutie</div>
+  <div class="tagline">แปลงใบ PR เป็น Excel ง่ายๆ น่ารักๆ ในไม่กี่คลิก</div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="extract">💖 แปลงไฟล์</button>
+  <button class="tab" data-tab="mapping">🖍️ ตั้งค่ากรอบ</button>
+</div>
+
+<!-- ================= EXTRACT PANE ================= -->
+<div class="pane active" id="pane-extract">
+  <div class="card">
+    <h2><span class="ico">📋</span> เลือกไฟล์ Master Excel</h2>
+    <button id="pickBtn" class="btn">เลือกไฟล์ .xlsx</button>
+    <div id="excelPill"></div>
+    <div class="hint">ใช้ Chrome / Edge และ <b>เปิดไฟล์นี้จากเครื่อง</b> เพื่อให้บันทึกทับไฟล์เดิมได้เลยนะคะ 💕</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🌸</span> วางไฟล์ PDF</h2>
+    <div id="drop" class="drop disabled">
+      <div class="big">🌷</div>
+      ลากไฟล์ PDF มาวางตรงนี้ หรือคลิกเพื่อเลือก
+    </div>
+    <input type="file" id="pdfInput" accept="application/pdf">
+    <div class="hint" id="modeHint">โหมดดึงข้อมูล: <b>อัตโนมัติ</b></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">💖</span> ตรวจดู แล้วบันทึก</h2>
+    <button id="saveBtn" class="btn" disabled>บันทึกลง Master</button>
+    <div id="reviewBox"></div>
+    <div class="hint">แก้ค่าในตารางได้ก่อนกดบันทึก (คลิกที่ช่องเลย) · คอลัมน์ <b>→</b> คือ Sheet ปลายทาง</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">✨</span> สถานะการทำงาน</h2>
+    <div id="log" class="l-dim">พร้อมเริ่มงานแล้วค่ะ รอเลือกไฟล์ก่อนน้า ~</div>
+  </div>
+</div>
+
+<!-- ================= MAPPING PANE ================= -->
+<div class="pane" id="pane-mapping">
+  <div class="card">
+    <h2><span class="ico">🖍️</span> วาดกรอบบน PDF ต้นแบบ</h2>
+    <div class="grid2">
+      <div>
+        <div class="vm-toolbar">
+          <button class="btn" id="vmLoadBtn">เปิด PDF ต้นแบบ</button>
+          <input type="file" id="vmPdfInput" accept="application/pdf">
+          <label for="fieldSel">ฟิลด์:</label>
+          <select id="fieldSel">
+            <option value="DATE">DATE</option>
+            <option value="PR_NUMBER">PR_NUMBER</option>
+            <option value="PROJECT">PROJECT</option>
+            <option value="ORDER_NUMBER">ORDER_NUMBER</option>
+            <option value="ENG_NAME">ENG_NAME</option>
+            <option value="BRANCH">BRANCH</option>
+            <option value="TABLE_AREA">TABLE_AREA (ตาราง)</option>
+          </select>
+        </div>
+        <div class="legend">
+          <span><i class="sw sw-single"></i> ข้อมูลทั่วไป</span>
+          <span><i class="sw sw-table"></i> พื้นที่ตาราง</span>
+        </div>
+        <div class="canvas-wrap" id="vmWrap">
+          <div class="vm-empty" id="vmEmpty">🌷 ยังไม่มี PDF — กด “เปิด PDF ต้นแบบ”</div>
+          <canvas id="pdfCanvas"></canvas>
+          <canvas id="drawCanvas"></canvas>
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size:.95rem"><span class="ico">🎀</span> กรอบที่วาด (<span id="vmCount">0</span>)</h2>
+        <div class="box-list" id="boxList">
+          <div class="hint">เลือกฟิลด์แล้วลากเมาส์บนหน้า PDF เพื่อวาดกรอบได้เลยค่ะ</div>
+        </div>
+        <div class="save-row">
+          <button class="btn-lilac" id="vmDefault">ค่าเริ่มต้น 🌷</button>
+          <button class="btn-soft" id="vmSaveLS">เซฟ (browser)</button>
+          <button class="btn-soft" id="vmLoadLS">โหลด</button>
+          <button class="btn-lilac" id="vmExport">Export .json</button>
+          <button class="btn-soft" id="vmImport">Import</button>
+          <input type="file" id="vmImportInput" accept=".json,application/json">
+          <button class="btn" id="vmClear" style="background:var(--err)">ล้าง</button>
+        </div>
+        <div class="status" id="vmStatus"></div>
+        <div class="hint">พิกัดเก็บแบบ <b>normalized (0–1)</b> ใช้ซ้ำได้ทุกขนาดหน้า · เซฟไว้ในเบราว์เซอร์ หรือ Export เป็นไฟล์เก็บไว้ก็ได้</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+} else {
+  console.error("pdf.js ยังโหลดไม่เสร็จ — ตรวจการเชื่อมต่ออินเทอร์เน็ต");
+}
+
+const $ = s => document.querySelector(s);
+
+/* ============ TAB SWITCH ============ */
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    $("#pane-"+t.dataset.tab).classList.add("active");
+    if(t.dataset.tab==="extract") refreshModeHint();
+  };
+});
+
+/* ============ SHARED STATE ============ */
+const HEADERS = ["DATE","PR - NUMBER","PROJECT","ORDER NUMBER","LIST ORDER",
+                 "ITEM CODE","Q'TY","UNIT","PRICE","BRANCH","NOTE"];
+const COL = {DATE:0,PR:1,PROJECT:2,ORDER:3,LIST:4,ITEM:5,QTY:6,UNIT:7,PRICE:8,BRANCH:9,NOTE:10};
+const LS_KEY = "pr_cutie_mapping_config";
+
+// กรอบเริ่มต้น (normalized 0-1) — ตรงกับจุดที่โหมดอัตโนมัติอ่านในฟอร์ม PR มาตรฐาน
+const DEFAULT_BOXES = [
+  {field:"DATE",         type:"single_text", x:0.7353, y:0.1326, w:0.1471, h:0.0177},
+  {field:"PR_NUMBER",    type:"single_text", x:0.7353, y:0.1010, w:0.1471, h:0.0177},
+  {field:"BRANCH",       type:"single_text", x:0.2778, y:0.1010, w:0.0980, h:0.0177},
+  {field:"ORDER_NUMBER", type:"single_text", x:0.5147, y:0.2576, w:0.1797, h:0.0202},
+  {field:"ENG_NAME",     type:"single_text", x:0.4608, y:0.2576, w:0.0817, h:0.0202},
+  {field:"PROJECT",      type:"single_text", x:0.6127, y:0.2576, w:0.1471, h:0.0202},
+  {field:"TABLE_AREA",   type:"table",       x:0.0294, y:0.3434, w:0.9232, h:0.0480},
+];
+
+let excelHandle = null;
+let pendingRows = [];
+const logEl = $("#log");
+
+function log(msg, cls="l-dim"){
+  const d = document.createElement("div"); d.className = cls; d.textContent = msg;
+  if(logEl.classList.contains("l-dim") && !logEl.querySelector("div")){
+    logEl.classList.remove("l-dim"); logEl.textContent="";
+  }
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+}
+
+function loadedConfig(){
+  try{ const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; }
+  catch(e){ return null; }
+}
+function refreshModeHint(){
+  const cfg = loadedConfig();
+  const has = cfg && cfg.boxes && cfg.boxes.length;
+  $("#modeHint").innerHTML = has
+    ? `โหมดดึงข้อมูล: <b>ใช้กรอบที่ตั้งค่าไว้</b> (${cfg.boxes.length} กรอบ) · อยากกลับไปอัตโนมัติ ให้ล้างกรอบในแท็บ “ตั้งค่ากรอบ”`
+    : `โหมดดึงข้อมูล: <b>อัตโนมัติ</b> · ถ้าตั้งค่ากรอบไว้ในแท็บ “ตั้งค่ากรอบ” จะใช้กรอบนั้นแทน`;
+}
+
+/* ============ STEP 1: master ============ */
+$("#pickBtn").onclick = async () => {
+  if(!window.showOpenFilePicker){
+    alert("เบราว์เซอร์นี้ไม่รองรับ File System Access API\nกรุณาใช้ Chrome/Edge และเปิดไฟล์นี้จากเครื่อง (ไม่ใช่ในแชท)");
+    return;
+  }
+  try{
+    [excelHandle] = await window.showOpenFilePicker({
+      types:[{description:"Excel", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]
+    });
+    if((await excelHandle.requestPermission({mode:"readwrite"})) !== "granted"){
+      alert("ต้องอนุญาตสิทธิ์ readwrite"); excelHandle=null; return;
+    }
+    $("#excelPill").innerHTML = `<span class="pill">✓ ${excelHandle.name}</span>`;
+    $("#drop").classList.remove("disabled");
+    log("เลือก Master: " + excelHandle.name, "l-ok");
+  }catch(e){}
+};
+
+/* ============ STEP 2: pdf ============ */
+const drop = $("#drop"), pdfInput = $("#pdfInput");
+drop.onclick = () => pdfInput.click();
+drop.ondragover = e => {e.preventDefault(); drop.classList.add("over");};
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => {e.preventDefault(); drop.classList.remove("over");
+                    if(e.dataTransfer.files[0]) handlePdf(e.dataTransfer.files[0]);};
+pdfInput.onchange = e => { if(e.target.files[0]) handlePdf(e.target.files[0]); };
+
+async function handlePdf(file){
+  if(!excelHandle){ alert("เลือกไฟล์ Master ก่อน"); return; }
+  log(`\n── อ่าน PDF: ${file.name} ──`);
+  try{
+    const cfg = loadedConfig();
+    const useCfg = cfg && cfg.boxes && cfg.boxes.length;
+    log(useCfg ? `  โหมด: ใช้กรอบ config (${cfg.boxes.length} กรอบ)` : "  โหมด: อัตโนมัติ", "l-dim");
+    pendingRows = await parsePDF(await file.arrayBuffer(), useCfg ? cfg : null);
+    if(pendingRows.length === 0){
+      log("ไม่พบรายการที่ดึงได้", "l-warn");
+      $("#saveBtn").disabled = true; $("#reviewBox").innerHTML=""; return;
+    }
+    log(`สกัดได้ ${pendingRows.length} แถว`, "l-ok");
+    renderReview();
+    $("#saveBtn").disabled = false;
+  }catch(e){ log("ERROR: " + e.message, "l-err"); console.error(e); }
+}
+
+/* ============ helpers ============ */
+function fmtDate(raw){
+  const m = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if(!m) return raw;
+  let [,d,mo,y]=m; if(y.length===2) y="20"+y;
+  return `${+d}/${+mo}/${y}`;
+}
+function applyDelimiter(text, field){
+  let t = (text||"").trim();
+  if(field==="PROJECT"){
+    if(t.includes(" - ")) t = t.split(" - ").pop().trim();
+    else { const m=t.match(/SO\s?\d{8}\s*[-–]?\s*(.+)/); if(m) t=m[1].trim(); }
+    t = t.replace(/\s*ส่ง\s*\d.*$/,"").trim();   // ตัดส่วนท้าย "ส่ง 07/04/69"
+  }
+  if(field==="ORDER_NUMBER"){ const m=t.match(/SO\s?\d{8}/); if(m) t=m[0].replace(/\s/g,""); }
+  if(field==="PR_NUMBER"){
+    const m=t.match(/XP-?(\d+)/); if(m) t=m[1];
+    else { const n=t.match(/\d{6,}/); if(n) t=n[0]; }
+  }
+  if(field==="DATE"){ t=fmtDate(t); }
+  if(field==="BRANCH"){ const m=t.match(/[A-Z]\d{2}/); if(m) t=m[0]; }
+  if(field==="ENG_NAME"){ const m=t.match(/(?:Eng\s+)?([\u0E00-\u0E7F]+)/); if(m) t=m[1]; }
+  return t;
+}
+
+/* ============ PARSE ============ */
+async function parsePDF(buf, config){
+  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+  const rows = [];
+  for(let pg=1; pg<=pdf.numPages; pg++){
+    const page = await pdf.getPage(pg);
+    const vp = page.getViewport({scale:1});
+    const tc = await page.getTextContent();
+    const flat = tc.items.map(i=>i.str).join(" ");
+    const flatLower = flat.toLowerCase();
+
+    if(!flatLower.includes("purchase requisition")){
+      log(`  หน้า ${pg}: ข้าม (ไม่ใช่ Purchase requisition)`); continue;
+    }
+    if(flat.includes("เอกสารขอเปิด PR")){
+      log(`  หน้า ${pg}: ข้าม (เอกสารขอเปิด PR)`); continue;
+    }
+    log(`  หน้า ${pg}: ประมวลผล`);
+
+    const items = tc.items.map(it => ({
+      text: it.str.trim(), x: it.transform[4], top: vp.height - it.transform[5]
+    })).filter(i => i.text !== "");
+
+    const pageRows = config ? extractByConfig(items, vp, config) : extractAuto(items, flat);
+    rows.push(...pageRows);
+  }
+  return rows;
+}
+
+/* ----- AUTO mode ----- */
+function extractAuto(items, flat){
+  const out = [];
+  const date    = (()=>{const m=flat.match(/Order\s*Date[^0-9]*?(\d{1,2}\/\d{1,2}\/\d{2,4})/i); return m?fmtDate(m[1]):"";})();
+  const pr      = (flat.match(/XP-(\d+)/)||[])[1] || "";
+  const order   = (flat.match(/\bSO\s?\d{8}\b/)||[""])[0].replace(/\s/g,"");
+  const branch  = (flat.match(/([A-Z]\d{2})\s+XP-/)||[])[1] || (flat.match(/\bS\d{2}\b/)||[""])[0];
+  const project = extractProject(flat);
+  const eng     = extractEng(flat);
+  log(`    PR=${pr} Order=${order} Date=${date} Branch=${branch} Eng=${eng||"-"}`, "l-dim");
+
+  const lines = clusterLineItems(items, null);
+  if(lines.length===0) log(`    ไม่พบ item code 6 หลัก`, "l-warn");
+  for(const lr of lines){
+    const data = new Array(11).fill("");
+    data[COL.DATE]=date; data[COL.PR]=pr; data[COL.PROJECT]=project; data[COL.ORDER]=order;
+    data[COL.LIST]=lr.desc; data[COL.ITEM]=lr.item; data[COL.QTY]=lr.qty;
+    data[COL.UNIT]=lr.unit; data[COL.PRICE]=lr.price; data[COL.BRANCH]=branch;
+    out.push({data, eng});
+  }
+  return out;
+}
+
+/* ----- CONFIG mode ----- */
+function extractByConfig(items, vp, config){
+  const W = vp.width, H = vp.height;
+  const rects = config.boxes.map(b => ({
+    field:b.field, type:b.type, x1:b.x*W, y1:b.y*H, x2:(b.x+b.w)*W, y2:(b.y+b.h)*H
+  }));
+  const inRect = (it,r)=> it.x>=r.x1-1 && it.x<=r.x2+1 && it.top>=r.y1-2 && it.top<=r.y2+2;
+
+  const fieldMap = {DATE:COL.DATE, PR_NUMBER:COL.PR, PROJECT:COL.PROJECT,
+                    ORDER_NUMBER:COL.ORDER, BRANCH:COL.BRANCH};
+  const base = new Array(11).fill("");
+  let eng = "";
+  for(const r of rects.filter(r=>r.type!=="table")){
+    const txt = items.filter(it=>inRect(it,r)).sort((a,b)=>a.top-b.top||a.x-b.x).map(i=>i.text).join(" ").trim();
+    const val = applyDelimiter(txt, r.field);
+    if(r.field==="ENG_NAME") eng = val;
+    else if(fieldMap[r.field]!=null) base[fieldMap[r.field]] = val;
+  }
+  log(`    [config] PR=${base[COL.PR]} Order=${base[COL.ORDER]} Date=${base[COL.DATE]} Eng=${eng||"-"}`, "l-dim");
+
+  const out = [];
+  const tableRect = rects.find(r=>r.type==="table");
+  let lines;
+  if(tableRect){
+    const inside = items.filter(it=>inRect(it,tableRect));
+    lines = clusterLineItems(inside, {skipTableBounds:true});
+  } else {
+    lines = clusterLineItems(items, null);
+  }
+  if(lines.length===0) log(`    [config] ไม่พบ item code ในพื้นที่ตาราง`, "l-warn");
+
+  for(const lr of lines){
+    const data = base.slice();
+    data[COL.LIST]=lr.desc; data[COL.ITEM]=lr.item; data[COL.QTY]=lr.qty;
+    data[COL.UNIT]=lr.unit; data[COL.PRICE]=lr.price;
+    out.push({data, eng});
+  }
+  return out;
+}
+
+function extractProject(t){
+  let m = t.match(/KOREX\s+[\u0E00-\u0E7F]+/);
+  if(m) return m[0].replace(/\s+/g," ").trim();
+  m = t.match(/Project[\/\u0E00-\u0E7F]*[:\s]+([^\n]+?)(?:\s{2,}|$)/i);
+  return m ? m[1].trim() : "";
+}
+function extractEng(t){
+  let m = t.match(/Eng\s+([\u0E00-\u0E7F]+)/);
+  if(m) return m[1].trim();
+  m = t.match(/(?:วิศวกร|Engineer\s*Name)[^\u0E00-\u0E7F]*([\u0E00-\u0E7F]+)/);
+  return m ? m[1].trim() : "";
+}
+
+function clusterLineItems(items, opts){
+  const TOL = 4;
+  const isItem = s => /^\d{6}$/.test(s);
+  opts = opts || {};
+  let tableTop = -Infinity, tableBot = Infinity;
+  if(!opts.skipTableBounds){
+    for(const it of items){
+      if(/^(Description|รายการ)$/.test(it.text)) tableTop = Math.max(tableTop, it.top);
+      if(/^(Subtotal|มูลค่าก่อนภาษี)$/.test(it.text)) tableBot = Math.min(tableBot, it.top);
+    }
+  }
+  const inTable = top => top > tableTop && top < tableBot;
+
+  const lines = [];
+  for(const it of [...items].sort((a,b)=>a.top-b.top || a.x-b.x)){
+    if(!inTable(it.top)) continue;
+    let L = lines.find(l => Math.abs(l.top-it.top)<=TOL);
+    if(!L){ L={top:it.top, parts:[]}; lines.push(L); }
+    L.parts.push(it);
+  }
+  lines.forEach(L=>L.parts.sort((a,b)=>a.x-b.x));
+
+  const anchored = lines.filter(L=>L.parts.some(p=>isItem(p.text)));
+  if(anchored.length===0) return [];
+
+  const result = [];
+  for(let i=0;i<lines.length;i++){
+    const L=lines[i];
+    const itemPart = L.parts.find(p=>isItem(p.text));
+    if(!itemPart) continue;
+    const itemIdx = L.parts.indexOf(itemPart);
+    const rest = L.parts.slice(itemIdx+1);
+    const firstNumIdx = rest.findIndex(p=>/^[\d,]+\.\d{2}$/.test(p.text) || /^\d+\.\d{2}$/.test(p.text));
+    let descParts, tail;
+    if(firstNumIdx === -1){ descParts = rest; tail = []; }
+    else { descParts = rest.slice(0, firstNumIdx); tail = rest.slice(firstNumIdx); }
+
+    let desc = descParts.map(p=>p.text).join(" ").trim();
+    const descMinX = descParts.length ? Math.min(...descParts.map(p=>p.x)) : itemPart.x+50;
+    const descMaxX = descParts.length ? Math.max(...descParts.map(p=>p.x)) : itemPart.x+200;
+
+    const nums = tail.filter(p=>/^[\d,]+\.?\d*$/.test(p.text)).map(p=>parseFloat(p.text.replace(/,/g,"")));
+    const unit = (tail.find(p=>/^[A-Z]{1,4}$/.test(p.text))||{}).text || "";
+    const qty   = nums.length>0 ? Math.round(nums[0]) : "";
+    const price = nums.length>1 ? nums[1] : "";
+
+    for(let j=i+1;j<lines.length;j++){
+      const NL=lines[j];
+      if(NL.parts.some(p=>isItem(p.text))) break;
+      const minx=Math.min(...NL.parts.map(p=>p.x));
+      const inBand = minx>=descMinX-15 && minx<=descMaxX+60;
+      const numericOnly = NL.parts.every(p=>/^[\d,.\s]+$/.test(p.text));
+      if(inBand && !numericOnly){ desc += " " + NL.parts.map(p=>p.text).join(" ").trim(); }
+      else break;
+    }
+    result.push({item:itemPart.text, desc:desc.trim(), qty, unit, price});
+  }
+  return result;
+}
+
+/* ============ REVIEW ============ */
+function renderReview(){
+  const heads = [...HEADERS, "→ Sheet"];
+  let html = '<div class="scroll"><table><thead><tr>'+
+    heads.map(h=>`<th>${h}</th>`).join("")+"</tr></thead><tbody>";
+  pendingRows.forEach((r,ri)=>{
+    const target = r.eng || "All";
+    const cls = target==="All" ? "route-all" : "route-eng";
+    html += "<tr>"+ r.data.map((c,ci)=>
+      `<td><span class="editable" contenteditable data-r="${ri}" data-c="${ci}">${c??""}</span></td>`
+    ).join("") + `<td class="route ${cls}">${target}</td></tr>`;
+  });
+  html += "</tbody></table></div>";
+  $("#reviewBox").innerHTML = html;
+  $("#reviewBox").querySelectorAll(".editable").forEach(el=>{
+    el.onblur = () => { pendingRows[+el.dataset.r].data[+el.dataset.c] = el.textContent.trim(); };
+  });
+}
+
+/* ============ SAVE ============ */
+$("#saveBtn").onclick = async () => {
+  if(pendingRows.length===0) return;
+  $("#saveBtn").disabled = true;
+  try{
+    log("\n── เขียนลง Master ──");
+    const file = await excelHandle.getFile();
+    const wb = XLSX.read(await file.arrayBuffer(), {type:"array"});
+    for(const row of pendingRows){
+      const target = findSheet(wb, row.eng);
+      appendRow(wb, target, row.data);
+      log(`  → "${target}"  ITEM ${row.data[COL.ITEM]} (${(row.data[COL.LIST]||"").slice(0,30)}…)`, "l-ok");
+      if(target !== "All") appendRow(wb, "All", row.data);
+    }
+    const out = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+    const w = await excelHandle.createWritable();
+    await w.write(out); await w.close();
+    log(`✓ บันทึกทับ ${excelHandle.name} สำเร็จ (${pendingRows.length} แถว)`, "l-ok");
+    pendingRows=[]; $("#reviewBox").innerHTML="";
+  }catch(e){ log("ERROR: "+e.message, "l-err"); console.error(e); $("#saveBtn").disabled=false; }
+};
+
+function findSheet(wb, eng){
+  const names = wb.SheetNames;
+  if(eng){
+    let hit = names.find(n=>n===eng);             if(hit) return hit;
+    hit = names.find(n=>n.includes(eng)||eng.includes(n)); if(hit) return hit;
+  }
+  if(!names.includes("All")) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADERS]), "All");
+  return "All";
+}
+function appendRow(wb, sheetName, data){
+  if(!wb.SheetNames.includes(sheetName))
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADERS]), sheetName);
+  const ws = wb.Sheets[sheetName];
+  const ref = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]) : {s:{r:0,c:0},e:{r:-1,c:0}};
+  let last = ref.e.r;
+  while(last > 0){
+    const empty = [...Array(11).keys()].every(c=>{
+      const cell = ws[XLSX.utils.encode_cell({r:last, c})];
+      return !cell || cell.v===undefined || cell.v==="" || cell.v===null;
+    });
+    if(empty) last--; else break;
+  }
+  const nextRow = last + 1;
+  XLSX.utils.sheet_add_aoa(ws, [data.slice(0,11)], {origin:{r:nextRow,c:0}});
+  ws["!ref"] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:Math.max(ref.e.r,nextRow), c:Math.max(ref.e.c,10)}});
+}
+
+/* ===================================================== */
+/* ============ VISUAL MAPPING ============ */
+/* ===================================================== */
+const RENDER_SCALE = 1.5;
+const pdfCanvas = $("#pdfCanvas"), drawCanvas = $("#drawCanvas");
+const pctx = pdfCanvas.getContext("2d"), dctx = drawCanvas.getContext("2d");
+let vmBoxes = [], vmViewport = null, vmDrawing=false, vmSX=0, vmSY=0;
+
+const fieldColor = f => f==="TABLE_AREA"
+  ? {stroke:"#7aa86f", fill:"rgba(122,168,111,.14)"}
+  : {stroke:"#e87fa6", fill:"rgba(232,127,166,.12)"};
+
+function vmStatus(msg, ok=true){
+  const s=$("#vmStatus"); s.textContent=msg; s.style.color=ok?"var(--ok)":"var(--err)";
+  if(msg) setTimeout(()=>{ if(s.textContent===msg) s.textContent=""; },4000);
+}
+
+$("#vmLoadBtn").onclick = () => $("#vmPdfInput").click();
+$("#vmPdfInput").onchange = async e => {
+  const file=e.target.files[0]; if(!file) return;
+  const pdf = await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const page = await pdf.getPage(1);
+  vmViewport = page.getViewport({scale:RENDER_SCALE});
+  pdfCanvas.width = drawCanvas.width = vmViewport.width;
+  pdfCanvas.height = drawCanvas.height = vmViewport.height;
+  $("#vmEmpty").style.display="none";
+  await page.render({canvasContext:pctx, viewport:vmViewport}).promise;
+  // ถ้ายังไม่มีกรอบ และยังไม่เคยเซฟ config → วางกรอบเริ่มต้นให้เห็นว่าระบบอ่านจุดไหน
+  if(vmBoxes.length===0){
+    const saved = loadedConfig();
+    if(saved && saved.boxes && saved.boxes.length){
+      vmBoxes = saved.boxes.map(vmDenorm);
+      vmStatus("โหลด PDF + กรอบที่เคยเซฟไว้ 🎀");
+    } else {
+      vmBoxes = DEFAULT_BOXES.map(vmDenorm);
+      vmStatus("โหลด PDF + วางกรอบเริ่มต้นให้แล้ว 🌷 (ปรับได้ตามต้องการ)");
+    }
+  } else {
+    vmStatus("โหลด PDF ต้นแบบแล้ว 🌷");
+  }
+  vmRedraw(); vmList();
+};
+
+function vmRel(e){
+  const r=drawCanvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(drawCanvas.width/r.width),
+          y:(e.clientY-r.top)*(drawCanvas.height/r.height)};
+}
+drawCanvas.addEventListener("mousedown", e=>{ if(!vmViewport) return;
+  vmDrawing=true; const p=vmRel(e); vmSX=p.x; vmSY=p.y; });
+drawCanvas.addEventListener("mousemove", e=>{ if(!vmDrawing) return;
+  const p=vmRel(e); vmRedraw();
+  const c=fieldColor($("#fieldSel").value);
+  dctx.strokeStyle=c.stroke; dctx.fillStyle=c.fill; dctx.lineWidth=2;
+  const x=Math.min(vmSX,p.x),y=Math.min(vmSY,p.y),w=Math.abs(p.x-vmSX),h=Math.abs(p.y-vmSY);
+  dctx.fillRect(x,y,w,h); dctx.strokeRect(x,y,w,h);
+});
+window.addEventListener("mouseup", e=>{ if(!vmDrawing) return; vmDrawing=false;
+  const p=vmRel(e); const x=Math.min(vmSX,p.x),y=Math.min(vmSY,p.y),
+        w=Math.abs(p.x-vmSX),h=Math.abs(p.y-vmSY);
+  if(w<6||h<6){ vmRedraw(); return; }
+  const field=$("#fieldSel").value;
+  vmBoxes.push({field,x,y,w,h,type: field==="TABLE_AREA"?"table":"single_text"});
+  vmRedraw(); vmList();
+});
+
+function vmRedraw(){
+  dctx.clearRect(0,0,drawCanvas.width,drawCanvas.height);
+  for(const b of vmBoxes){
+    const c=fieldColor(b.field);
+    dctx.strokeStyle=c.stroke; dctx.fillStyle=c.fill; dctx.lineWidth=2;
+    dctx.fillRect(b.x,b.y,b.w,b.h); dctx.strokeRect(b.x,b.y,b.w,b.h);
+    dctx.fillStyle=c.stroke; dctx.font="bold 12px Mali, sans-serif";
+    dctx.fillText(b.field, b.x+4, b.y+14);
+  }
+}
+function vmNorm(b){ const W=drawCanvas.width,H=drawCanvas.height;
+  return {field:b.field,type:b.type,x:b.x/W,y:b.y/H,w:b.w/W,h:b.h/H}; }
+function vmDenorm(n){ const W=drawCanvas.width,H=drawCanvas.height;
+  return {field:n.field,type:n.type,x:n.x*W,y:n.y*H,w:n.w*W,h:n.h*H}; }
+function vmConfig(){ return {version:1,normalized:true,boxes:vmBoxes.map(vmNorm)}; }
+
+function vmList(){
+  $("#vmCount").textContent = vmBoxes.length;
+  const list=$("#boxList");
+  if(vmBoxes.length===0){ list.innerHTML='<div class="hint">เลือกฟิลด์แล้วลากเมาส์บนหน้า PDF เพื่อวาดกรอบได้เลยค่ะ</div>'; return; }
+  list.innerHTML="";
+  vmBoxes.forEach((b,i)=>{
+    const n=vmNorm(b);
+    const d=document.createElement("div"); d.className="box-item";
+    d.innerHTML=`<div><b>${b.field}</b>
+      <span class="tag tag-${b.type==='table'?'table':'single'}">${b.type==='table'?'ตาราง':'ข้อความ'}</span>
+      <div class="meta">x:${n.x.toFixed(3)} y:${n.y.toFixed(3)} w:${n.w.toFixed(3)} h:${n.h.toFixed(3)}</div></div>
+      <button class="del" data-i="${i}" title="ลบ">✕</button>`;
+    list.appendChild(d);
+  });
+  list.querySelectorAll(".del").forEach(btn=>{
+    btn.onclick=()=>{ vmBoxes.splice(+btn.dataset.i,1); vmRedraw(); vmList(); };
+  });
+}
+
+$("#vmSaveLS").onclick = ()=>{
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(vmConfig()));
+       vmStatus(`เซฟ ${vmBoxes.length} กรอบลงเบราว์เซอร์แล้ว 💕`); refreshModeHint(); }
+  catch(e){ vmStatus("เซฟไม่สำเร็จ: "+e.message,false); }
+};
+$("#vmLoadLS").onclick = ()=>{
+  const cfg=loadedConfig(); if(!cfg){ vmStatus("ไม่พบ config ในเบราว์เซอร์",false); return; }
+  vmApply(cfg); vmStatus("โหลด config จากเบราว์เซอร์แล้ว");
+};
+$("#vmExport").onclick = ()=>{
+  const blob=new Blob([JSON.stringify(vmConfig(),null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="config.json"; a.click(); URL.revokeObjectURL(a.href);
+  vmStatus("Export config.json แล้ว 🎀");
+};
+$("#vmImport").onclick = ()=>$("#vmImportInput").click();
+$("#vmImportInput").onchange = async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{ vmApply(JSON.parse(await file.text())); vmStatus("Import config สำเร็จ"); }
+  catch(err){ vmStatus("ไฟล์ไม่ถูกต้อง: "+err.message,false); }
+};
+function vmApply(cfg){
+  if(!cfg||!Array.isArray(cfg.boxes)){ vmStatus("config ว่าง/ผิดรูปแบบ",false); return; }
+  vmBoxes = cfg.boxes.map(b=> cfg.normalized ? vmDenorm(b) : b);
+  vmRedraw(); vmList();
+}
+$("#vmDefault").onclick = ()=>{
+  if(vmBoxes.length && !confirm("แทนที่กรอบปัจจุบันด้วยค่าเริ่มต้น?")) return;
+  vmBoxes = DEFAULT_BOXES.map(vmDenorm);
+  vmRedraw(); vmList();
+  vmStatus("วางกรอบค่าเริ่มต้นแล้ว 🌷 (อย่าลืมกดเซฟ)");
+};
+$("#vmClear").onclick = ()=>{
+  if((vmBoxes.length || loadedConfig()) && !confirm("ล้างกรอบทั้งหมด และกลับไปโหมดอัตโนมัติ?")) return;
+  vmBoxes=[]; vmRedraw(); vmList();
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}   // ลบ config ที่เซฟไว้ด้วย → กลับไป auto จริง
+  refreshModeHint();
+  vmStatus("ล้างแล้ว — กลับไปโหมดอัตโนมัติ");
+};
+
+vmList(); refreshModeHint();
+</script>
+</body>
+</html>

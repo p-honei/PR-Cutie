@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PR Cutie 🎀</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>PR Cutie - Smart PDF Mapper</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Itim&display=swap" rel="stylesheet">
@@ -18,7 +21,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Mali",sans-serif; background:var(--pink-mist); color:var(--ink);
-    line-height:1.6; padding:26px 20px; max-width:980px; margin:0 auto;
+    line-height:1.6; padding:16px 12px; max-width:100%; width:100%; margin:0;
     background-image:radial-gradient(circle at 12% 8%, #fbe0eb55 0, transparent 38%),
                      radial-gradient(circle at 88% 4%, #cdb4e833 0, transparent 32%);}
   header{text-align:center; margin-bottom:18px}
@@ -88,6 +91,9 @@
 
   .vm-toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
   label{font-size:.84rem; font-weight:600; color:var(--muted)}
+  .pat-input { width: 100%; border: 1px solid transparent; background: transparent; font-family: monospace; font-size: .8rem; padding: 4px; color:var(--ink); }
+  .pat-input:focus { outline: 1.5px solid var(--pink); background: #fff; border-radius:4px; }
+  .res-cell { font-weight: 700; color: var(--ok); font-size: .8rem; }
   select{font:inherit; font-weight:600; padding:9px 13px; border:1.5px solid var(--line);
          border-radius:14px; background:#fffafd; color:var(--ink); cursor:pointer}
   .legend{display:flex; gap:16px; font-size:.78rem; margin-bottom:10px; color:var(--muted)}
@@ -115,6 +121,16 @@
   @media(max-width:860px){.grid2{grid-template-columns:1fr}}
 
   @media (prefers-reduced-motion: reduce){.logo .bow{animation:none}.btn:hover{transform:none}}
+  
+  .resizer { width: 12px; cursor: col-resize; display: flex; justify-content: center; align-items: center; position: relative; z-index: 10; margin: 0 -6px; }
+  .resizer::after { content: ""; width: 4px; height: 40px; background: var(--line); border-radius: 4px; transition: 0.2s; }
+  .resizer:hover::after, .resizer.active::after { background: var(--ok); height: 60px; }
+
+  .hl-bracket { color: #d17596; font-weight: bold; }
+  .hl-quantifier { color: #8e62d4; font-weight: bold; }
+  .hl-class { color: #438f71; font-weight: bold; }
+  .hl-escape { color: #c48c41; }
+  .hl-or { color: #e85374; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -125,7 +141,7 @@
 
 <div class="tabs">
   <button class="tab active" data-tab="extract">💖 แปลงไฟล์</button>
-  <button class="tab" data-tab="mapping">🖍️ ตั้งค่ากรอบ</button>
+  <button class="tab" data-tab="mapping">🖍️ ตั้งค่ากรอบ และ สูตรดึงข้อมูล</button>
 </div>
 
 <!-- ================= EXTRACT PANE ================= -->
@@ -133,17 +149,18 @@
   <div class="card">
     <h2><span class="ico">📋</span> เลือกไฟล์ Master Excel</h2>
     <button id="pickBtn" class="btn">เลือกไฟล์ .xlsx</button>
+    <input type="file" id="excelFallbackInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
     <div id="excelPill"></div>
     <div class="hint">ใช้ Chrome / Edge และ <b>เปิดไฟล์นี้จากเครื่อง</b> เพื่อให้บันทึกทับไฟล์เดิมได้เลยนะคะ 💕</div>
   </div>
 
   <div class="card">
     <h2><span class="ico">🌸</span> วางไฟล์ PDF</h2>
-    <div id="drop" class="drop disabled">
+    <div id="drop" class="drop">
       <div class="big">🌷</div>
-      ลากไฟล์ PDF มาวางตรงนี้ หรือคลิกเพื่อเลือก
+      ลากไฟล์ PDF มาวางตรงนี้ (ทีละหลายไฟล์ได้) หรือคลิกเพื่อเลือก
     </div>
-    <input type="file" id="pdfInput" accept="application/pdf">
+    <input type="file" id="pdfInput" accept="application/pdf" multiple>
     <div class="hint" id="modeHint">โหมดดึงข้อมูล: <b>อัตโนมัติ</b></div>
   </div>
 
@@ -164,19 +181,96 @@
 <div class="pane" id="pane-mapping">
   <div class="card">
     <h2><span class="ico">🖍️</span> วาดกรอบบน PDF ต้นแบบ</h2>
-    <div class="grid2">
-      <div>
+    <div class="grid-mapping" style="display:grid; grid-template-columns: 380px 12px 1fr 12px 280px; gap:0px; align-items:start;">
+      
+      <!-- COL 1: Settings & Raw Text -->
+      <div style="background:#fffafd; border:1.5px solid var(--line); border-radius:14px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="font-size:.95rem; margin:0;">
+            <span class="ico">⚙️</span> ตั้งค่าสูตรดึงข้อมูล 
+            <span style="font-size:.65rem; background:var(--pink); color:#fff; padding:2px 6px; border-radius:10px; vertical-align:middle; margin-left:6px;">v1.2</span>
+          </h2>
+          <button class="btn-soft" onclick="document.getElementById('modalRegex').style.display='flex'" style="padding:4px 8px; font-size:.7rem; border-radius:12px;">❓ วิธีเขียนสูตร</button>
+        </div>
+        <div class="hint" style="margin-bottom:12px;">
+          ระบบใช้ <b>Regular Expression (Regex)</b> ในการดึงข้อมูล<br>
+          คลิกที่โค้ดเพื่อแก้ไข (สามารถลากขยายกรอบเพื่อดูโค้ดยาวๆ ได้)
+        </div>
+        
+        <div style="margin-bottom:12px;">
+          <label style="font-size:.8rem;">ข้อความดิบที่อ่านได้จากกรอบ (Raw Text):</label>
+          <div id="rawTextBox" style="font-family:monospace; font-size:.75rem; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px; min-height:40px; max-height:80px; overflow:auto; white-space:pre-wrap; margin-top:4px;">(ลากกรอบ TEXT_BLOCK เพื่อดูข้อความที่นี่)</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; font-weight:bold; font-size:.7rem; color:var(--muted);">PR NUM</div>
+            <div style="flex:1; position:relative; min-width:0;">
+              <div id="pat_PR_NUMBER" class="pat-input" contenteditable="true" spellcheck="false" style="border:1.5px solid var(--line); border-radius:6px; background:#fff; padding:6px; font-size:.75rem; font-family:monospace; cursor:text; min-height:16px; white-space:pre-wrap; word-break:break-all; outline:none; transition:0.2s;" onfocus="this.style.borderColor='var(--pink)'; this.textContent=this.dataset.raw || this.textContent;" onblur="this.style.borderColor='var(--line)'; this.dataset.raw=this.textContent.trim(); this.innerHTML=highlightRegex(this.dataset.raw); updateFormulaPreview();" oninput="this.dataset.raw=this.textContent; updateFormulaPreview();"></div>
+            </div>
+            <div id="res_PR_NUMBER" class="res-cell" style="width:80px; text-align:right; font-size:.75rem;">-</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; font-weight:bold; font-size:.7rem; color:var(--muted);">ORDER</div>
+            <div style="flex:1; position:relative; min-width:0;">
+              <div id="pat_ORDER_NUMBER" class="pat-input" contenteditable="true" spellcheck="false" style="border:1.5px solid var(--line); border-radius:6px; background:#fff; padding:6px; font-size:.75rem; font-family:monospace; cursor:text; min-height:16px; white-space:pre-wrap; word-break:break-all; outline:none; transition:0.2s;" onfocus="this.style.borderColor='var(--pink)'; this.textContent=this.dataset.raw || this.textContent;" onblur="this.style.borderColor='var(--line)'; this.dataset.raw=this.textContent.trim(); this.innerHTML=highlightRegex(this.dataset.raw); updateFormulaPreview();" oninput="this.dataset.raw=this.textContent; updateFormulaPreview();"></div>
+            </div>
+            <div id="res_ORDER_NUMBER" class="res-cell" style="width:80px; text-align:right; font-size:.75rem;">-</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; font-weight:bold; font-size:.7rem; color:var(--muted);">PROJECT</div>
+            <div style="flex:1; position:relative; min-width:0;">
+              <div id="pat_PROJECT" class="pat-input" contenteditable="true" spellcheck="false" style="border:1.5px solid var(--line); border-radius:6px; background:#fff; padding:6px; font-size:.75rem; font-family:monospace; cursor:text; min-height:16px; white-space:pre-wrap; word-break:break-all; outline:none; transition:0.2s;" onfocus="this.style.borderColor='var(--pink)'; this.textContent=this.dataset.raw || this.textContent;" onblur="this.style.borderColor='var(--line)'; this.dataset.raw=this.textContent.trim(); this.innerHTML=highlightRegex(this.dataset.raw); updateFormulaPreview();" oninput="this.dataset.raw=this.textContent; updateFormulaPreview();"></div>
+            </div>
+            <div id="res_PROJECT" class="res-cell" style="width:80px; text-align:right; font-size:.75rem;">-</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; font-weight:bold; font-size:.7rem; color:var(--muted);">ENG NAME</div>
+            <div style="flex:1; position:relative; min-width:0;">
+              <div id="pat_ENG_NAME" class="pat-input" contenteditable="true" spellcheck="false" style="border:1.5px solid var(--line); border-radius:6px; background:#fff; padding:6px; font-size:.75rem; font-family:monospace; cursor:text; min-height:16px; white-space:pre-wrap; word-break:break-all; outline:none; transition:0.2s;" onfocus="this.style.borderColor='var(--pink)'; this.textContent=this.dataset.raw || this.textContent;" onblur="this.style.borderColor='var(--line)'; this.dataset.raw=this.textContent.trim(); this.innerHTML=highlightRegex(this.dataset.raw); updateFormulaPreview();" oninput="this.dataset.raw=this.textContent; updateFormulaPreview();"></div>
+            </div>
+            <div id="res_ENG_NAME" class="res-cell" style="width:80px; text-align:right; font-size:.75rem;">-</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; font-weight:bold; font-size:.7rem; color:var(--muted);">DATE</div>
+            <div style="flex:1; position:relative; min-width:0;">
+              <div id="pat_DATE" class="pat-input" contenteditable="true" spellcheck="false" style="border:1.5px solid var(--line); border-radius:6px; background:#fff; padding:6px; font-size:.75rem; font-family:monospace; cursor:text; min-height:16px; white-space:pre-wrap; word-break:break-all; outline:none; transition:0.2s;" onfocus="this.style.borderColor='var(--pink)'; this.textContent=this.dataset.raw || this.textContent;" onblur="this.style.borderColor='var(--line)'; this.dataset.raw=this.textContent.trim(); this.innerHTML=highlightRegex(this.dataset.raw); updateFormulaPreview();" oninput="this.dataset.raw=this.textContent; updateFormulaPreview();"></div>
+            </div>
+            <div id="res_DATE" class="res-cell" style="width:80px; text-align:right; font-size:.75rem;">-</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; font-weight:bold; font-size:.7rem; color:var(--muted);">BRANCH</div>
+            <div style="flex:1; position:relative; min-width:0;">
+              <div id="pat_BRANCH" class="pat-input" contenteditable="true" spellcheck="false" style="border:1.5px solid var(--line); border-radius:6px; background:#fff; padding:6px; font-size:.75rem; font-family:monospace; cursor:text; min-height:16px; white-space:pre-wrap; word-break:break-all; outline:none; transition:0.2s;" onfocus="this.style.borderColor='var(--pink)'; this.textContent=this.dataset.raw || this.textContent;" onblur="this.style.borderColor='var(--line)'; this.dataset.raw=this.textContent.trim(); this.innerHTML=highlightRegex(this.dataset.raw); updateFormulaPreview();" oninput="this.dataset.raw=this.textContent; updateFormulaPreview();"></div>
+            </div>
+            <div id="res_BRANCH" class="res-cell" style="width:80px; text-align:right; font-size:.75rem;">-</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" id="btnSavePatterns" style="padding:6px 12px; font-size:.75rem;">บันทึกสูตร</button>
+          <button class="btn-soft" id="btnResetPatterns" style="padding:6px 12px; font-size:.75rem;">คืนค่า</button>
+          <span id="patStatus" style="font-size:.75rem; color:var(--ok); align-self:center;"></span>
+        </div>
+      </div>
+
+      <!-- RESIZER 1 -->
+      <div class="resizer" id="resize-1"></div>
+
+      <!-- COL 2: PDF Canvas -->
+      <div style="min-width: 0; padding:10px 0;">
         <div class="vm-toolbar">
           <button class="btn" id="vmLoadBtn">เปิด PDF ต้นแบบ</button>
           <input type="file" id="vmPdfInput" accept="application/pdf">
           <label for="fieldSel">ฟิลด์:</label>
-          <select id="fieldSel">
+          <select id="fieldSel" style="flex:1; min-width:120px;">
             <option value="DATE">DATE</option>
             <option value="PR_NUMBER">PR_NUMBER</option>
             <option value="PROJECT">PROJECT</option>
             <option value="ORDER_NUMBER">ORDER_NUMBER</option>
             <option value="ENG_NAME">ENG_NAME</option>
             <option value="BRANCH">BRANCH</option>
+            <option value="TEXT_BLOCK">TEXT_BLOCK (บล็อกข้อความ)</option>
             <option value="TABLE_AREA">TABLE_AREA (ตาราง)</option>
           </select>
         </div>
@@ -184,29 +278,61 @@
           <span><i class="sw sw-single"></i> ข้อมูลทั่วไป</span>
           <span><i class="sw sw-table"></i> พื้นที่ตาราง</span>
         </div>
-        <div class="canvas-wrap" id="vmWrap">
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:.78rem;">
+          <label style="display:flex; align-items:center; gap:6px;">
+            จำนวนหลักรหัสสินค้า:
+            <input type="text" id="itemDigits" placeholder="4,6" title="ปล่อยว่าง = 4-6 หลัก / ใส่ช่วงได้ เช่น 5,7"
+              style="width:54px; border:1.5px solid var(--line); border-radius:8px; padding:4px 6px; font-family:monospace; font-size:.78rem;">
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="showGrid" checked> แสดงเส้นแบ่งช่องตาราง
+          </label>
+        </div>
+        <div class="canvas-wrap" id="vmWrap" style="max-height:85vh;">
           <div class="vm-empty" id="vmEmpty">🌷 ยังไม่มี PDF — กด “เปิด PDF ต้นแบบ”</div>
           <canvas id="pdfCanvas"></canvas>
           <canvas id="drawCanvas"></canvas>
         </div>
       </div>
-      <div>
-        <h2 style="font-size:.95rem"><span class="ico">🎀</span> กรอบที่วาด (<span id="vmCount">0</span>)</h2>
-        <div class="box-list" id="boxList">
+
+      <!-- RESIZER 2 -->
+      <div class="resizer" id="resize-2"></div>
+
+      <!-- COL 3: Boxes -->
+      <div style="padding:10px 0; min-width:150px;">
+        <h2 style="font-size:.95rem; margin-top:0;"><span class="ico">🎀</span> กรอบที่วาด (<span id="vmCount">0</span>)</h2>
+        <div class="box-list" id="boxList" style="max-height:250px; margin-bottom:10px;">
           <div class="hint">เลือกฟิลด์แล้วลากเมาส์บนหน้า PDF เพื่อวาดกรอบได้เลยค่ะ</div>
         </div>
-        <div class="save-row">
-          <button class="btn-lilac" id="vmDefault">ค่าเริ่มต้น 🌷</button>
-          <button class="btn-soft" id="vmSaveLS">เซฟ (browser)</button>
-          <button class="btn-soft" id="vmLoadLS">โหลด</button>
-          <button class="btn-lilac" id="vmExport">Export .json</button>
-          <button class="btn-soft" id="vmImport">Import</button>
-          <input type="file" id="vmImportInput" accept=".json,application/json">
-          <button class="btn" id="vmClear" style="background:var(--err)">ล้าง</button>
+        <div class="save-row" style="margin-bottom:16px; padding-bottom:16px; border-bottom:1.5px dashed var(--line);">
+          <button class="btn-lilac" id="vmDefault" style="padding:6px 12px; font-size:.8rem;">ค่าเริ่มต้น</button>
+          <button class="btn-soft" id="vmSaveLS" style="padding:6px 12px; font-size:.8rem;">เซฟกรอบ</button>
+          <button class="btn" id="vmClear" style="background:var(--err); padding:6px 12px; font-size:.8rem;">ล้างกรอบ</button>
+          <span class="status" id="vmStatus" style="font-size:.8rem;"></span>
         </div>
-        <div class="status" id="vmStatus"></div>
-        <div class="hint">พิกัดเก็บแบบ <b>normalized (0–1)</b> ใช้ซ้ำได้ทุกขนาดหน้า · เซฟไว้ในเบราว์เซอร์ หรือ Export เป็นไฟล์เก็บไว้ก็ได้</div>
+
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGEX MODAL -->
+<div id="modalRegex" class="modal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+  <div style="background:#fff; padding:24px; border-radius:12px; max-width:550px; width:90%; max-height:80vh; overflow-y:auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+    <h3 style="margin-top:0; color:var(--ink);"><span class="ico">📚</span> คู่มือการเขียนสูตร Regex</h3>
+    <p style="font-size:0.85rem; color:var(--muted); line-height:1.5;">ระบบใช้ Regular Expression ในการดึงข้อมูลจากเอกสาร<br>ด้านล่างนี้คือสัญลักษณ์ที่ใช้บ่อย เพื่อช่วยให้คุณปรับแต่งสูตรได้เอง</p>
+    <table style="width:100%; border-collapse:collapse; font-size:0.8rem; margin-bottom:16px;">
+      <tr style="background:var(--pink-mist);"><th style="padding:8px;text-align:left; border:1px solid var(--line);">สัญลักษณ์</th><th style="padding:8px;text-align:left; border:1px solid var(--line);">ความหมาย</th><th style="padding:8px;text-align:left; border:1px solid var(--line);">ตัวอย่าง</th></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line); color:var(--ok); font-weight:bold;"><code>(...)</code></td><td style="padding:8px; border:1px solid var(--line);"><b>กลุ่มคำที่ต้องการดึง (Capture)</b></td><td style="padding:8px; border:1px solid var(--line);"><code>(\d+)</code> ดึงตัวเลขออกมา</td></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line); color:#8e62d4; font-weight:bold;"><code>(?:...)</code></td><td style="padding:8px; border:1px solid var(--line);">กลุ่มคำที่ใช้หา แต่ไม่ดึงออกมา</td><td style="padding:8px; border:1px solid var(--line);"><code>(?:PR|XP)</code> ต้องมี PR หรือ XP</td></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line);"><code>(.*?)</code></td><td style="padding:8px; border:1px solid var(--line);">ดึงข้อความใดๆ ก็ได้จนกว่าจะเจอคำถัดไป</td><td style="padding:8px; border:1px solid var(--line);"><code>ชื่อ:(.*?)ส่ง</code></td></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line); color:#438f71; font-weight:bold;"><code>\d</code></td><td style="padding:8px; border:1px solid var(--line);">ตัวเลข 0-9</td><td style="padding:8px; border:1px solid var(--line);"><code>\d{6}</code> (ตัวเลขติดกัน 6 ตัว)</td></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line); color:#438f71;"><code>[^\d]*</code></td><td style="padding:8px; border:1px solid var(--line);">ข้อความใดๆ ที่ไม่ใช่ตัวเลข</td><td style="padding:8px; border:1px solid var(--line);">ใช้ข้ามตัวอักษรไปหาตัวเลข</td></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line); color:#438f71;"><code>\s*</code></td><td style="padding:8px; border:1px solid var(--line);">ช่องว่าง (Space) กี่ตัวก็ได้</td><td style="padding:8px; border:1px solid var(--line);"><code>Order\s*No</code></td></tr>
+      <tr><td style="padding:8px; border:1px solid var(--line); color:#e85374; font-weight:bold;"><code>a|b</code></td><td style="padding:8px; border:1px solid var(--line);">หรือ (Or)</td><td style="padding:8px; border:1px solid var(--line);"><code>Eng|วิศวกร</code></td></tr>
+    </table>
+    <div style="text-align:right;">
+      <button class="btn" onclick="document.getElementById('modalRegex').style.display='none'">เข้าใจแล้ว ปิดหน้าต่าง</button>
     </div>
   </div>
 </div>
@@ -233,20 +359,16 @@ document.querySelectorAll(".tab").forEach(t=>{
 });
 
 /* ============ SHARED STATE ============ */
+const DEFAULT_PDF_B64 = "/*__PDF_B64__*/";
 const HEADERS = ["DATE","PR - NUMBER","PROJECT","ORDER NUMBER","LIST ORDER",
                  "ITEM CODE","Q'TY","UNIT","PRICE","BRANCH","NOTE"];
 const COL = {DATE:0,PR:1,PROJECT:2,ORDER:3,LIST:4,ITEM:5,QTY:6,UNIT:7,PRICE:8,BRANCH:9,NOTE:10};
-const LS_KEY = "pr_cutie_mapping_config";
+const LS_KEY = "pr_cutie_mapping_v5"; // V5 automatically clears old configs!
 
-// กรอบเริ่มต้น (normalized 0-1) — ตรงกับจุดที่โหมดอัตโนมัติอ่านในฟอร์ม PR มาตรฐาน
+// กรอบเริ่มต้น (normalized 0-1) — ครอบเป็น TEXT_BLOCK เดียวเพื่อดึงข้อมูลด้วย Regex และขยาย TABLE_AREA
 const DEFAULT_BOXES = [
-  {field:"DATE",         type:"single_text", x:0.7353, y:0.1326, w:0.1471, h:0.0177},
-  {field:"PR_NUMBER",    type:"single_text", x:0.7353, y:0.1010, w:0.1471, h:0.0177},
-  {field:"BRANCH",       type:"single_text", x:0.2778, y:0.1010, w:0.0980, h:0.0177},
-  {field:"ORDER_NUMBER", type:"single_text", x:0.5147, y:0.2576, w:0.1797, h:0.0202},
-  {field:"ENG_NAME",     type:"single_text", x:0.4608, y:0.2576, w:0.0817, h:0.0202},
-  {field:"PROJECT",      type:"single_text", x:0.6127, y:0.2576, w:0.1471, h:0.0202},
-  {field:"TABLE_AREA",   type:"table",       x:0.0294, y:0.3434, w:0.9232, h:0.0480},
+  {field:"TEXT_BLOCK",   type:"single_text", x:0.0200, y:0.0500, w:0.9500, h:0.2500},
+  {field:"TABLE_AREA",   type:"table",       x:0.0200, y:0.3200, w:0.9500, h:0.5500},
 ];
 
 let excelHandle = null;
@@ -273,23 +395,113 @@ function refreshModeHint(){
     : `โหมดดึงข้อมูล: <b>อัตโนมัติ</b> · ถ้าตั้งค่ากรอบไว้ในแท็บ “ตั้งค่ากรอบ” จะใช้กรอบนั้นแทน`;
 }
 
-/* ============ STEP 1: master ============ */
-$("#pickBtn").onclick = async () => {
-  if(!window.showOpenFilePicker){
-    alert("เบราว์เซอร์นี้ไม่รองรับ File System Access API\nกรุณาใช้ Chrome/Edge และเปิดไฟล์นี้จากเครื่อง (ไม่ใช่ในแชท)");
-    return;
-  }
-  try{
-    [excelHandle] = await window.showOpenFilePicker({
-      types:[{description:"Excel", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]
+/* ============ INDEXEDDB ============ */
+function initDB() {
+  return new Promise((resolve, reject) => {
+    try {
+      const req = indexedDB.open("pr_cutie_db", 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore("file_handles");
+      req.onsuccess = e => resolve(e.target.result);
+      req.onerror = e => reject(e);
+    } catch(e) { reject(e); }
+  });
+}
+async function saveHandle(key, handle) {
+  try {
+    const db = await initDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction("file_handles", "readwrite");
+      tx.objectStore("file_handles").put(handle, key);
+      tx.oncomplete = resolve;
+      tx.onerror = resolve; // Ignore transaction errors
     });
-    if((await excelHandle.requestPermission({mode:"readwrite"})) !== "granted"){
-      alert("ต้องอนุญาตสิทธิ์ readwrite"); excelHandle=null; return;
+  } catch(e) {
+    console.warn("IndexedDB save failed (ignored):", e);
+  }
+}
+async function getHandle(key) {
+  try {
+    const db = await initDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction("file_handles", "readonly");
+      const req = tx.objectStore("file_handles").get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  } catch(e) {
+    console.warn("IndexedDB read failed (ignored):", e);
+    return null;
+  }
+}
+
+async function __initMasterResume(){
+  try {
+    const h = await getHandle("master_excel");
+    if(h) {
+      excelHandle = h;
+      $("#excelPill").innerHTML = `<span class="pill" style="cursor:pointer; background:var(--warnbg); color:var(--warn);" id="resumeMasterBtn">📁 ไฟล์เดิม: ${h.name} (คลิกเพื่อเชื่อมต่อ)</span>`;
+      const __rb=$("#resumeMasterBtn");
+      if(__rb) __rb.onclick = async () => {
+        if((await excelHandle.requestPermission({mode:"readwrite"})) === "granted"){
+          $("#excelPill").innerHTML = `<span class="pill">✓ เชื่อมต่อแล้ว: ${excelHandle.name}</span>`;
+          $("#drop").classList.remove("disabled");
+          log("เชื่อมต่อ Master ไฟล์เดิมสำเร็จ: " + excelHandle.name, "l-ok");
+        } else {
+          alert("กรุณาอนุญาตสิทธิ์ หรือเลือกไฟล์ใหม่");
+        }
+      };
     }
-    $("#excelPill").innerHTML = `<span class="pill">✓ ${excelHandle.name}</span>`;
-    $("#drop").classList.remove("disabled");
-    log("เลือก Master: " + excelHandle.name, "l-ok");
-  }catch(e){}
+  } catch(e) {}
+}
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', __initMasterResume);
+} else { __initMasterResume(); }
+
+/* ============ STEP 1: master ============ */
+// excelMode: "fs" = File System Access (เขียนทับได้) / "fallback" = input ธรรมดา (download ไฟล์ใหม่)
+let excelMode = "fs";
+let excelFallbackData = null;   // ArrayBuffer ของไฟล์ master ในโหมด fallback
+let excelFallbackName = "PR-Master.xlsx";
+
+$("#pickBtn").onclick = async () => {
+  if(window.showOpenFilePicker){
+    // โหมดเขียนทับ (Chrome/Edge ผ่าน localhost หรือไฟล์ที่อนุญาต)
+    try{
+      [excelHandle] = await window.showOpenFilePicker({
+        types:[{description:"Excel", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]
+      });
+      if((await excelHandle.requestPermission({mode:"readwrite"})) !== "granted"){
+        alert("ต้องอนุญาตสิทธิ์ readwrite"); excelHandle=null; return;
+      }
+      excelMode = "fs";
+      await saveHandle("master_excel", excelHandle);
+      $("#excelPill").innerHTML = `<span class="pill">✓ ${excelHandle.name}</span>`;
+      $("#drop").classList.remove("disabled");
+      log("เลือก Master: " + excelHandle.name + " (โหมดเขียนทับ)", "l-ok");
+    }catch(e){
+      if(e.name !== 'AbortError') {
+        // ถ้า showOpenFilePicker error (เช่นเปิดแบบ file://) → สลับไป fallback
+        log("File System API ใช้ไม่ได้ สลับไปโหมดสำรอง", "l-warn");
+        $("#excelFallbackInput").click();
+      }
+    }
+  } else {
+    // เบราว์เซอร์ไม่รองรับ → ใช้ input ธรรมดา
+    $("#excelFallbackInput").click();
+  }
+};
+
+// โหมด fallback: เลือกไฟล์ผ่าน input ธรรมดา (เก็บใน memory, ตอนเซฟ download ไฟล์ใหม่)
+$("#excelFallbackInput").onchange = async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  excelMode = "fallback";
+  excelFallbackData = await file.arrayBuffer();
+  excelFallbackName = file.name;
+  excelHandle = null;
+  $("#excelPill").innerHTML = `<span class="pill" style="background:var(--warnbg); color:var(--warn);">✓ ${file.name} (โหมดดาวน์โหลด)</span>`;
+  $("#drop").classList.remove("disabled");
+  log("เลือก Master: " + file.name + " (โหมดดาวน์โหลด — ตอนเซฟจะได้ไฟล์ใหม่)", "l-ok");
 };
 
 /* ============ STEP 2: pdf ============ */
@@ -298,25 +510,162 @@ drop.onclick = () => pdfInput.click();
 drop.ondragover = e => {e.preventDefault(); drop.classList.add("over");};
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => {e.preventDefault(); drop.classList.remove("over");
-                    if(e.dataTransfer.files[0]) handlePdf(e.dataTransfer.files[0]);};
-pdfInput.onchange = e => { if(e.target.files[0]) handlePdf(e.target.files[0]); };
+                    if(e.dataTransfer.files.length) handlePdf([...e.dataTransfer.files]);};
+pdfInput.onchange = e => { if(e.target.files.length) handlePdf([...e.target.files]); };
 
-async function handlePdf(file){
-  if(!excelHandle){ alert("เลือกไฟล์ Master ก่อน"); return; }
-  log(`\n── อ่าน PDF: ${file.name} ──`);
-  try{
-    const cfg = loadedConfig();
-    const useCfg = cfg && cfg.boxes && cfg.boxes.length;
-    log(useCfg ? `  โหมด: ใช้กรอบ config (${cfg.boxes.length} กรอบ)` : "  โหมด: อัตโนมัติ", "l-dim");
-    pendingRows = await parsePDF(await file.arrayBuffer(), useCfg ? cfg : null);
-    if(pendingRows.length === 0){
-      log("ไม่พบรายการที่ดึงได้", "l-warn");
-      $("#saveBtn").disabled = true; $("#reviewBox").innerHTML=""; return;
+async function handlePdf(fileOrFiles){
+  if(!excelHandle && !excelFallbackData){ alert("เลือกไฟล์ Master ก่อนนะคะ"); return; }
+  const files = Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles];
+  const cfg = loadedConfig();
+  const useCfg = cfg && cfg.boxes && cfg.boxes.length;
+  log(`\n══ เริ่มอ่าน ${files.length} ไฟล์ ══`);
+  log(useCfg ? `  โหมด: ใช้กรอบ config (${cfg.boxes.length} กรอบ)` : "  โหมด: อัตโนมัติ", "l-dim");
+
+  pendingRows = [];
+  let okFiles = 0, failFiles = 0;
+  for(const file of files){
+    log(`\n── ${file.name} ──`);
+    try{
+      const rows = await parsePDF(await file.arrayBuffer(), useCfg ? cfg : null);
+      if(rows.length === 0){
+        log(`  ⚠️ ไม่พบรายการ`, "l-warn"); failFiles++;
+      } else {
+        // ใส่ชื่อไฟล์ไว้ใน NOTE เผื่ออ้างอิง
+        rows.forEach(r => { if(!r.data[COL.NOTE]) r.data[COL.NOTE] = file.name.replace(/\.pdf$/i,""); });
+        pendingRows.push(...rows);
+        log(`  ✓ ${rows.length} รายการ`, "l-ok"); okFiles++;
+      }
+    }catch(e){ log(`  ✗ ERROR: ${e.message}`, "l-err"); console.error(e); failFiles++; }
+  }
+
+  log(`\n══ รวม ${pendingRows.length} แถว จาก ${okFiles} ไฟล์ (พลาด ${failFiles}) ══`, "l-ok");
+  if(pendingRows.length === 0){
+    $("#saveBtn").disabled = true; $("#reviewBox").innerHTML=""; return;
+  }
+  renderReview();
+  $("#saveBtn").disabled = false;
+}
+
+/* ============ PATTERNS ============ */
+const DEFAULT_PATTERNS = {
+  PR_NUMBER: "(?:PR[^\\d]*|XP-?)?(\\d{7,10})",
+  ORDER_NUMBER: "(?:[\\u0E00-\\u0E7F]\\s+)?([A-Za-z5][A-Za-z0-9]{0,3}\\s*-?\\s*\\d{5,}(?:\\s*,\\s*\\d+)*)",
+  PROJECT: "-\\s*([A-Za-z\\u0E00-\\u0E7F][^\\n]*?)\\s*(?:ส[ง่]|$)",
+  ENG_NAME: "(?:Eng|วิศวกร|ผู้เบิก)[\\s\\.:]*([\\u0E00-\u0E7F]+(?:\\s+[\\u0E00-\u0E7F]+)*?)\\s+[A-Za-z0-9]",
+  DATE: "(\\d{1,2}\\/\\d{1,2}\\/\\d{2,4})",
+  BRANCH: "([A-Z]\\d{2})"
+};
+
+// ฟิลด์ที่ใช้ระบบอัจฉริยะ parseEngLine (อ่านจากตำแหน่งบรรทัด Eng) — ไม่ได้ใช้ regex ในช่อง
+// ค่าในช่องเป็นแค่ข้อความบอกสถานะ กดคืนค่าจะกลับมาใช้ parseEngLine เสมอ
+const SMART_FIELDS = ["ORDER_NUMBER","PROJECT","ENG_NAME"];
+const SMART_LABEL = "🧠 ระบบอัจฉริยะ (อ่านอัตโนมัติจากตำแหน่ง Eng)";
+
+function getPatterns() {
+  const savedStr = localStorage.getItem("pr_cutie_patterns_v5");
+  const pats = { ...DEFAULT_PATTERNS };
+  if(savedStr) {
+    try {
+      const saved = JSON.parse(savedStr);
+      for(const k in saved) if(saved[k]) pats[k] = saved[k];
+    }catch(e){}
+  }
+  return pats;
+}
+
+function compilePattern(pat) {
+  if (pat.includes("{ค่า}") || pat.includes("{เลข}")) {
+    let escaped = pat.replace(/[\\\\.+?^$()\[\]]/g, '\\\\$&');
+    escaped = escaped.replace(/\*/g, '.*?');
+    escaped = escaped.replace(/\{([^{}]+)\}/g, (match, inner) => {
+      if(inner === "ค่า") return "(.*?)";
+      if(inner === "เลข") return "(\\d+)";
+      const parts = inner.split(",").map(p => p.trim());
+      return "(?:" + parts.join("|") + ")";
+    });
+    escaped = escaped.replace(/ /g, '\\\\s*');
+    if(escaped.endsWith("(.*?)")) {
+      escaped = escaped.slice(0, -5) + "([^\\\\n]+)";
     }
-    log(`สกัดได้ ${pendingRows.length} แถว`, "l-ok");
-    renderReview();
-    $("#saveBtn").disabled = false;
-  }catch(e){ log("ERROR: " + e.message, "l-err"); console.error(e); }
+    return escaped;
+  }
+  return pat;
+}
+/* แยกบรรทัด "Eng ..." แล้วสกัด ENG_NAME / ORDER_NUMBER / PROJECT แบบทนทาน
+   รองรับหลายรูปแบบ: ENG+ORDER+-+PROJECT / ENG+PROJECT+ORDER / ENG+PROJECT(ไม่มี order)
+   ดูตำแหน่งเป็นหลัก ไม่ผูกกับรหัสตายตัว (SO/SW/MEMO/CRS/S+เลขยาว ได้หมด) */
+function parseEngLine(flat){
+  // หา anchor "Eng/วิศวกร/ผู้เบิก" ที่ตามด้วยชื่อไทยทันที (ข้าม "Engineer Name" ที่ตามด้วยอังกฤษ)
+  let m = flat.match(/(?::?\s*Eng|วิศวกร|ผู้เบิก)\s+([\u0E00-\u0E7F].+?)(?:\s+No\.\s|\s+ลำดับ\s|$)/);
+  // เผื่อบางใบ Eng ตามด้วยอังกฤษ/เลข (ชื่อโครงการนำ) → ลอง anchor แบบกว้างหลัง Contractors
+  if(!m) m = flat.match(/Contractors\s*:?\s*Eng\s+(.+?)(?:\s+No\.\s|\s+ลำดับ\s|$)/);
+  let seg = m ? m[1] : "";
+  // ตัด header/junk ที่อาจต่อมา
+  seg = seg.split(/Engineer\s+Name|ชื่อวิศวกร|\/แนะนำ|Recommended/)[0].trim();
+  seg = seg.replace(/\s*\*\*.*$/, "");          // ตัดหมายเหตุ **...**
+  seg = seg.replace(/\s*หมายเหตุ.*$/, "");
+
+  // ENG NAME = คำไทยชุดแรก
+  let eng = "";
+  const me = seg.match(/^([\u0E00-\u0E7F]+)/);
+  if(me) eng = me[1];
+
+  // ORDER = (ตัวอักษร 2-4) + เลข>=6 (ขีด/เว้นวรรค/ลูกน้ำได้) หรือ S+เลขยาว
+  let order = "";
+  const mo = seg.match(/\b([A-Za-z]{2,4})\s*-?\s*(\d{6,}(?:\s*,\s*\d+)*)/);
+  if(mo){ order = (mo[1]+mo[2]).replace(/\s+/g,""); }
+  else {
+    const m2 = seg.match(/\b(S\d{7,})/);
+    if(m2) order = m2[1];
+  }
+  order = order.replace(/^5/i,"S");             // auto-correct 5→S
+
+  // PROJECT = ตัด eng หัว, ตัด order, ตัด ส่ง+วันที่, ตัด - คั่น
+  let proj = seg;
+  if(eng) proj = proj.replace(eng, "").trim();
+  if(order){
+    proj = proj.replace(/\b[A-Za-z]{2,4}\s*-?\s*\d{6,}(?:\s*,\s*\d+)*/g, "");
+    proj = proj.replace(/\bS\d{7,}/g, "");
+  }
+  proj = proj.replace(/\s*ส่ง\s*\d.*$/, "");
+  proj = proj.replace(/^\s*-\s*/, "").replace(/\s*-\s*$/, "");
+  proj = proj.replace(/,\s*$/, "").replace(/\s{2,}/g, " ").trim();
+
+  return { eng, order, project: proj };
+}
+
+function extractWithPat(text, field, customPats = null) {
+  // SMART_FIELDS (ORDER/PROJECT/ENG) ใช้ parseEngLine เสมอ — ระบบอัจฉริยะ ไม่ใช้ regex ในช่อง
+  if(SMART_FIELDS.includes(field) && /(?:Eng|วิศวกร|ผู้เบิก)\s/.test(text)){
+    const r = parseEngLine(text);
+    if(field==="ENG_NAME") return r.eng;
+    if(field==="ORDER_NUMBER") return r.order;
+    if(field==="PROJECT") return r.project;
+  }
+  const pats = customPats || getPatterns();
+  if(!pats[field]) return "";
+  try {
+    const rawPat = pats[field];
+    const compiledPat = compilePattern(rawPat);
+    const m = text.match(new RegExp(compiledPat, "i"));
+    if (m) {
+      let val = m[0];
+      for(let i=1; i<m.length; i++){
+        if(m[i] !== undefined){ val = m[i]; break; }
+      }
+      val = val.trim();
+      if(field==="DATE") val = fmtDate(val);
+      if(field==="ORDER_NUMBER"){
+        val = val.replace(/^5/i, "S");
+        val = val.replace(/\s+/g, "");
+      }
+      if(field==="PROJECT"){
+        val = val.replace(/\s*ส[ง่].*$/, "").trim();
+      }
+      return val;
+    }
+  } catch(e) { console.error("Regex error for", field, e); }
+  return "";
 }
 
 /* ============ helpers ============ */
@@ -325,23 +674,6 @@ function fmtDate(raw){
   if(!m) return raw;
   let [,d,mo,y]=m; if(y.length===2) y="20"+y;
   return `${+d}/${+mo}/${y}`;
-}
-function applyDelimiter(text, field){
-  let t = (text||"").trim();
-  if(field==="PROJECT"){
-    if(t.includes(" - ")) t = t.split(" - ").pop().trim();
-    else { const m=t.match(/SO\s?\d{8}\s*[-–]?\s*(.+)/); if(m) t=m[1].trim(); }
-    t = t.replace(/\s*ส่ง\s*\d.*$/,"").trim();   // ตัดส่วนท้าย "ส่ง 07/04/69"
-  }
-  if(field==="ORDER_NUMBER"){ const m=t.match(/SO\s?\d{8}/); if(m) t=m[0].replace(/\s/g,""); }
-  if(field==="PR_NUMBER"){
-    const m=t.match(/XP-?(\d+)/); if(m) t=m[1];
-    else { const n=t.match(/\d{6,}/); if(n) t=n[0]; }
-  }
-  if(field==="DATE"){ t=fmtDate(t); }
-  if(field==="BRANCH"){ const m=t.match(/[A-Z]\d{2}/); if(m) t=m[0]; }
-  if(field==="ENG_NAME"){ const m=t.match(/(?:Eng\s+)?([\u0E00-\u0E7F]+)/); if(m) t=m[1]; }
-  return t;
 }
 
 /* ============ PARSE ============ */
@@ -352,7 +684,26 @@ async function parsePDF(buf, config){
     const page = await pdf.getPage(pg);
     const vp = page.getViewport({scale:1});
     const tc = await page.getTextContent();
-    const flat = tc.items.map(i=>i.str).join(" ");
+    
+    // เรียง item ตาม Y เพื่อให้ตัดบรรทัดได้ถูกต้อง
+    const sortedItems = tc.items.slice().sort((a,b) => {
+      const topA = vp.height - a.transform[5];
+      const topB = vp.height - b.transform[5];
+      if (Math.abs(topA - topB) > 4) return topA - topB;
+      return a.transform[4] - b.transform[4];
+    });
+    
+    let flatStr = "";
+    let lastTop = -1;
+    for(const it of sortedItems) {
+      const top = vp.height - it.transform[5];
+      if (lastTop !== -1 && Math.abs(top - lastTop) > 4) flatStr += "\n";
+      else if (lastTop !== -1) flatStr += " ";
+      flatStr += it.str.trim();
+      lastTop = top;
+    }
+    const flat = flatStr;
+    const engFlat = flat.replace(/\n/g, " ");
     const flatLower = flat.toLowerCase();
 
     if(!flatLower.includes("purchase requisition")){
@@ -367,21 +718,21 @@ async function parsePDF(buf, config){
       text: it.str.trim(), x: it.transform[4], top: vp.height - it.transform[5]
     })).filter(i => i.text !== "");
 
-    const pageRows = config ? extractByConfig(items, vp, config) : extractAuto(items, flat);
+    const pageRows = config ? extractByConfig(items, vp, config, flat, engFlat) : extractAuto(items, flat, engFlat);
     rows.push(...pageRows);
   }
   return rows;
 }
 
 /* ----- AUTO mode ----- */
-function extractAuto(items, flat){
+function extractAuto(items, flat, engFlat = flat){
   const out = [];
-  const date    = (()=>{const m=flat.match(/Order\s*Date[^0-9]*?(\d{1,2}\/\d{1,2}\/\d{2,4})/i); return m?fmtDate(m[1]):"";})();
-  const pr      = (flat.match(/XP-(\d+)/)||[])[1] || "";
-  const order   = (flat.match(/\bSO\s?\d{8}\b/)||[""])[0].replace(/\s/g,"");
-  const branch  = (flat.match(/([A-Z]\d{2})\s+XP-/)||[])[1] || (flat.match(/\bS\d{2}\b/)||[""])[0];
-  const project = extractProject(flat);
-  const eng     = extractEng(flat);
+  const date    = extractWithPat(flat, "DATE");
+  const pr      = extractWithPat(flat, "PR_NUMBER");
+  const order   = extractWithPat(engFlat, "ORDER_NUMBER");
+  const branch  = extractWithPat(flat, "BRANCH");
+  const project = extractWithPat(engFlat, "PROJECT");
+  const eng     = extractWithPat(engFlat, "ENG_NAME");
   log(`    PR=${pr} Order=${order} Date=${date} Branch=${branch} Eng=${eng||"-"}`, "l-dim");
 
   const lines = clusterLineItems(items, null);
@@ -396,8 +747,12 @@ function extractAuto(items, flat){
   return out;
 }
 
-/* ----- CONFIG mode ----- */
-function extractByConfig(items, vp, config){
+/* ----- CONFIG mode -----
+   กรอบเจาะตำแหน่ง (single field) = ตัวช่วยเสริม:
+     ลองดึงในกรอบก่อน → ถ้าได้ค่าใช้เลย → ถ้าไม่ได้ fallback ไปข้อความทั้งหน้า (flat)
+   TEXT_BLOCK = ครอบรวมแล้วใช้ regex หาทุกฟิลด์ (เหมือนเดิม)
+*/
+function extractByConfig(items, vp, config, flat, engFlat = flat){
   const W = vp.width, H = vp.height;
   const rects = config.boxes.map(b => ({
     field:b.field, type:b.type, x1:b.x*W, y1:b.y*H, x2:(b.x+b.w)*W, y2:(b.y+b.h)*H
@@ -408,12 +763,55 @@ function extractByConfig(items, vp, config){
                     ORDER_NUMBER:COL.ORDER, BRANCH:COL.BRANCH};
   const base = new Array(11).fill("");
   let eng = "";
-  for(const r of rects.filter(r=>r.type!=="table")){
-    const txt = items.filter(it=>inRect(it,r)).sort((a,b)=>a.top-b.top||a.x-b.x).map(i=>i.text).join(" ").trim();
-    const val = applyDelimiter(txt, r.field);
-    if(r.field==="ENG_NAME") eng = val;
-    else if(fieldMap[r.field]!=null) base[fieldMap[r.field]] = val;
+
+  // ข้อความในกรอบ (เรียงตามตำแหน่ง บรรทัดเดียวกัน=เว้นวรรค คนละบรรทัด=ขึ้นบรรทัด)
+  const textInRect = (r) => {
+    const inside = items.filter(it=>inRect(it,r)).sort((a,b)=>
+      Math.abs(a.top-b.top)>4 ? a.top-b.top : a.x-b.x);
+    let txt="", lastTop=-1;
+    for(const it of inside){
+      if(lastTop!==-1 && Math.abs(it.top-lastTop)>4) txt+="\n";
+      else if(lastTop!==-1) txt+=" ";
+      txt+=it.text; lastTop=it.top;
+    }
+    return txt.trim();
+  };
+
+  // เก็บว่าฟิลด์ไหนมีกรอบเจาะบ้าง (เพื่อรู้ว่าควรลองในกรอบก่อน)
+  const singleRects = rects.filter(r=>r.type!=="table");
+  const hasTextBlock = singleRects.some(r=>r.field==="TEXT_BLOCK");
+
+  // ฟิลด์ที่ตั้งค่าจากกรอบเจาะ (hint) — ลองในกรอบก่อน
+  for(const r of singleRects.filter(r=>r.field!=="TEXT_BLOCK")){
+    const txt = textInRect(r);
+    let val = extractWithPat(txt, r.field);
+    // ถ้าในกรอบไม่เจอ → ลอง raw text ในกรอบตรงๆ (เผื่อ regex ไม่ตรงแต่กรอบครอบค่าพอดี)
+    if(!val && txt) val = txt.replace(/\s+/g," ").trim();
+    if(r.field==="ENG_NAME"){ if(val) eng = val; }
+    else if(fieldMap[r.field]!=null){ if(val) base[fieldMap[r.field]] = val; }
   }
+
+  // TEXT_BLOCK: ครอบรวม → regex หาทุกฟิลด์ (เฉพาะช่องที่ยังว่าง = ไม่ถูกเซ็ตจากกรอบเจาะ)
+  for(const r of singleRects.filter(r=>r.field==="TEXT_BLOCK")){
+    const txt = textInRect(r);
+    if(!base[COL.DATE])    base[COL.DATE]    = extractWithPat(txt, "DATE");
+    if(!base[COL.PR])      base[COL.PR]      = extractWithPat(txt, "PR_NUMBER");
+    if(!base[COL.PROJECT]) base[COL.PROJECT] = extractWithPat(txt, "PROJECT");
+    if(!base[COL.ORDER])   base[COL.ORDER]   = extractWithPat(txt, "ORDER_NUMBER");
+    if(!base[COL.BRANCH])  base[COL.BRANCH]  = extractWithPat(txt, "BRANCH");
+    if(!eng)               eng               = extractWithPat(txt, "ENG_NAME");
+  }
+
+  // FALLBACK: ช่องที่ยังว่าง → หาในข้อความทั้งหน้า (flat) เหมือนโหมดอัตโนมัติ
+  if(flat){
+    if(!base[COL.DATE])    base[COL.DATE]    = extractWithPat(flat, "DATE");
+    if(!base[COL.PR])      base[COL.PR]      = extractWithPat(flat, "PR_NUMBER");
+    if(!base[COL.PROJECT]) base[COL.PROJECT] = extractWithPat(engFlat, "PROJECT");
+    if(!base[COL.ORDER])   base[COL.ORDER]   = extractWithPat(engFlat, "ORDER_NUMBER");
+    if(!base[COL.BRANCH])  base[COL.BRANCH]  = extractWithPat(flat, "BRANCH");
+    if(!eng)               eng               = extractWithPat(engFlat, "ENG_NAME");
+  }
+
   log(`    [config] PR=${base[COL.PR]} Order=${base[COL.ORDER]} Date=${base[COL.DATE]} Eng=${eng||"-"}`, "l-dim");
 
   const out = [];
@@ -435,7 +833,6 @@ function extractByConfig(items, vp, config){
   }
   return out;
 }
-
 function extractProject(t){
   let m = t.match(/KOREX\s+[\u0E00-\u0E7F]+/);
   if(m) return m[0].replace(/\s+/g," ").trim();
@@ -449,15 +846,39 @@ function extractEng(t){
   return m ? m[1].trim() : "";
 }
 
+// สร้างตัวเช็ค item code ตามจำนวนหลักที่ตั้งค่า
+// ค่าใน localStorage "pr_cutie_item_digits": "" = default 6, "5" = 5 หลัก, "5,7" = 5 ถึง 7 หลัก
+function makeItemMatcher(){
+  let cfg = "";
+  try{ cfg = (localStorage.getItem("pr_cutie_item_digits")||"").trim(); }catch(e){}
+  if(!cfg) return s => /^\d{4,6}$/.test(s);            // default 4-6 หลัก (รองรับรหัสสั้น เช่น ค่าขนส่ง)
+  const m = cfg.match(/^(\d+)\s*[,\-]\s*(\d+)$/);   // ช่วง เช่น 5,7 หรือ 5-7
+  if(m){
+    const lo=+m[1], hi=+m[2];
+    return s => new RegExp(`^\\d{${lo},${hi}}$`).test(s);
+  }
+  const single = cfg.match(/^\d+$/);                 // เลขเดียว เช่น 6
+  if(single) return s => new RegExp(`^\\d{${cfg}}$`).test(s);
+  return s => /^\d{4,6}$/.test(s);                      // กรอกผิด → default
+}
+
 function clusterLineItems(items, opts){
   const TOL = 4;
-  const isItem = s => /^\d{6}$/.test(s);
+  // จำนวนหลักของ item code: อ่านจากตั้งค่า (เช่น "6" หรือช่วง "5,7") ถ้าไม่ตั้งใช้ 6
+  const isItem = makeItemMatcher();
   opts = opts || {};
   let tableTop = -Infinity, tableBot = Infinity;
   if(!opts.skipTableBounds){
     for(const it of items){
       if(/^(Description|รายการ)$/.test(it.text)) tableTop = Math.max(tableTop, it.top);
       if(/^(Subtotal|มูลค่าก่อนภาษี)$/.test(it.text)) tableBot = Math.min(tableBot, it.top);
+    }
+    // ถ้าไม่เจอ Subtotal (เอกสารหลายหน้า) → ใช้ผู้ลงนาม/footer เป็นขอบล่าง
+    if(tableBot === Infinity){
+      for(const it of items){
+        if(/^(User|ผู้ออกเอกสาร|Approved|น\.ส|Page|QPFM)/.test(it.text))
+          tableBot = Math.min(tableBot, it.top);
+      }
     }
   }
   const inTable = top => top > tableTop && top < tableBot;
@@ -494,6 +915,18 @@ function clusterLineItems(items, opts){
     const unit = (tail.find(p=>/^[A-Z]{1,4}$/.test(p.text))||{}).text || "";
     const qty   = nums.length>0 ? Math.round(nums[0]) : "";
     const price = nums.length>1 ? nums[1] : "";
+
+    // กัน item code ปลอม: เลขโดดๆ ที่ไม่มี qty/price ในแถว และไม่มี description
+    // (เช่น "2568" จากปีในfooter) — แต่ต้องเผื่อ item ที่ desc อยู่บรรทัดบน
+    const hasPriceLike = tail.some(p=>/^[\d,]+\.\d{2}$/.test(p.text));
+    const descAbove = (()=>{ // เช็คว่ามี desc บรรทัดเหนือ item (x ใกล้ item) ที่ไม่ใช่ item อื่น
+      for(let k=i-1;k>=0 && k>=i-3;k--){
+        if(lines[k].parts.some(p=>isItem(p.text))) return false;
+        if(lines[k].parts.some(p=>/[\u0E00-\u0E7F A-Za-z]/.test(p.text))) return true;
+      }
+      return false;
+    })();
+    if(!desc && !hasPriceLike && !descAbove) continue;   // ข้าม anchor ปลอม
 
     for(let j=i+1;j<lines.length;j++){
       const NL=lines[j];
@@ -534,8 +967,15 @@ $("#saveBtn").onclick = async () => {
   $("#saveBtn").disabled = true;
   try{
     log("\n── เขียนลง Master ──");
-    const file = await excelHandle.getFile();
-    const wb = XLSX.read(await file.arrayBuffer(), {type:"array"});
+    // อ่านไฟล์ master ตามโหมด
+    let srcBuffer;
+    if(excelMode === "fs" && excelHandle){
+      const file = await excelHandle.getFile();
+      srcBuffer = await file.arrayBuffer();
+    } else {
+      srcBuffer = excelFallbackData;
+    }
+    const wb = XLSX.read(srcBuffer, {type:"array"});
     for(const row of pendingRows){
       const target = findSheet(wb, row.eng);
       appendRow(wb, target, row.data);
@@ -543,9 +983,22 @@ $("#saveBtn").onclick = async () => {
       if(target !== "All") appendRow(wb, "All", row.data);
     }
     const out = XLSX.write(wb, {bookType:"xlsx", type:"array"});
-    const w = await excelHandle.createWritable();
-    await w.write(out); await w.close();
-    log(`✓ บันทึกทับ ${excelHandle.name} สำเร็จ (${pendingRows.length} แถว)`, "l-ok");
+
+    if(excelMode === "fs" && excelHandle){
+      // เขียนทับไฟล์เดิม
+      const w = await excelHandle.createWritable();
+      await w.write(out); await w.close();
+      log(`✓ บันทึกทับ ${excelHandle.name} สำเร็จ (${pendingRows.length} แถว)`, "l-ok");
+    } else {
+      // โหมดดาวน์โหลด: อัปเดต buffer ใน memory + download ไฟล์ใหม่
+      excelFallbackData = out;   // เก็บไว้ เผื่อเพิ่มต่อในรอบถัดไป
+      const blob = new Blob([out], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = excelFallbackName; a.click();
+      URL.revokeObjectURL(a.href);
+      log(`✓ บันทึกแล้ว ดาวน์โหลด ${excelFallbackName} (${pendingRows.length} แถว)`, "l-ok");
+      log(`  💡 โหมดนี้ได้ไฟล์ใหม่ — เอาไปแทนไฟล์เดิมได้เลย`, "l-dim");
+    }
     pendingRows=[]; $("#reviewBox").innerHTML="";
   }catch(e){ log("ERROR: "+e.message, "l-err"); console.error(e); $("#saveBtn").disabled=false; }
 };
@@ -585,7 +1038,7 @@ const pdfCanvas = $("#pdfCanvas"), drawCanvas = $("#drawCanvas");
 const pctx = pdfCanvas.getContext("2d"), dctx = drawCanvas.getContext("2d");
 let vmBoxes = [], vmViewport = null, vmDrawing=false, vmSX=0, vmSY=0;
 
-const fieldColor = f => f==="TABLE_AREA"
+const fieldColor = f => (f==="TABLE_AREA" || f==="table")
   ? {stroke:"#7aa86f", fill:"rgba(122,168,111,.14)"}
   : {stroke:"#e87fa6", fill:"rgba(232,127,166,.12)"};
 
@@ -594,17 +1047,27 @@ function vmStatus(msg, ok=true){
   if(msg) setTimeout(()=>{ if(s.textContent===msg) s.textContent=""; },4000);
 }
 
-$("#vmLoadBtn").onclick = () => $("#vmPdfInput").click();
-$("#vmPdfInput").onchange = async e => {
-  const file=e.target.files[0]; if(!file) return;
-  const pdf = await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+async function loadPdfToCanvas(dataBuffer, isBase64 = false) {
+  let pdf;
+  if(isBase64){
+    const pdfData = atob(dataBuffer.split(",")[1]);
+    const uint8Array = new Uint8Array(pdfData.length);
+    for (let i = 0; i < pdfData.length; i++) uint8Array[i] = pdfData.charCodeAt(i);
+    pdf = await pdfjsLib.getDocument({data: uint8Array}).promise;
+  } else {
+    pdf = await pdfjsLib.getDocument({data: dataBuffer}).promise;
+  }
   const page = await pdf.getPage(1);
   vmViewport = page.getViewport({scale:RENDER_SCALE});
   pdfCanvas.width = drawCanvas.width = vmViewport.width;
   pdfCanvas.height = drawCanvas.height = vmViewport.height;
   $("#vmEmpty").style.display="none";
   await page.render({canvasContext:pctx, viewport:vmViewport}).promise;
-  // ถ้ายังไม่มีกรอบ และยังไม่เคยเซฟ config → วางกรอบเริ่มต้นให้เห็นว่าระบบอ่านจุดไหน
+  const tc = await page.getTextContent();
+  window.cachedTcItems = tc.items.map(it => ({
+    text: it.str.trim(), x: it.transform[4] * RENDER_SCALE, top: (vmViewport.height/RENDER_SCALE - it.transform[5]) * RENDER_SCALE
+  })).filter(i => i.text !== "");
+  
   if(vmBoxes.length===0){
     const saved = loadedConfig();
     if(saved && saved.boxes && saved.boxes.length){
@@ -618,7 +1081,31 @@ $("#vmPdfInput").onchange = async e => {
     vmStatus("โหลด PDF ต้นแบบแล้ว 🌷");
   }
   vmRedraw(); vmList();
+}
+
+$("#vmLoadBtn").onclick = () => $("#vmPdfInput").click();
+$("#vmPdfInput").onchange = async e => {
+  const file=e.target.files[0]; if(!file) return;
+  const buf = await file.arrayBuffer();
+  await saveHandle("master_pdf_buffer", buf);
+  await loadPdfToCanvas(buf, false);
 };
+
+// Check if we have embedded PDF when switching to mapping tab
+document.querySelectorAll(".tab").forEach(t=>{
+  const oldOnClick = t.onclick;
+  t.onclick = async () => {
+    if(oldOnClick) oldOnClick();
+    if(t.dataset.tab==="mapping" && !vmViewport) {
+      const savedBuf = await getHandle("master_pdf_buffer");
+      if(savedBuf) {
+        loadPdfToCanvas(savedBuf, false).catch(e=>console.error(e));
+      } else if(typeof DEFAULT_PDF_B64 !== "undefined" && DEFAULT_PDF_B64.startsWith("data:")) {
+        loadPdfToCanvas(DEFAULT_PDF_B64, true).catch(e=>console.error(e));
+      }
+    }
+  };
+});
 
 function vmRel(e){
   const r=drawCanvas.getBoundingClientRect();
@@ -645,14 +1132,195 @@ window.addEventListener("mouseup", e=>{ if(!vmDrawing) return; vmDrawing=false;
 
 function vmRedraw(){
   dctx.clearRect(0,0,drawCanvas.width,drawCanvas.height);
-  for(const b of vmBoxes){
-    const c=fieldColor(b.field);
-    dctx.strokeStyle=c.stroke; dctx.fillStyle=c.fill; dctx.lineWidth=2;
-    dctx.fillRect(b.x,b.y,b.w,b.h); dctx.strokeRect(b.x,b.y,b.w,b.h);
-    dctx.fillStyle=c.stroke; dctx.font="bold 12px Mali, sans-serif";
-    dctx.fillText(b.field, b.x+4, b.y+14);
-  }
+  vmBoxes.forEach(b=>{
+    const c = fieldColor(b.type);
+    dctx.fillStyle = c.fill;
+    dctx.fillRect(b.x, b.y, b.w, b.h);
+    dctx.strokeStyle = c.stroke;
+    dctx.lineWidth = 2;
+    dctx.strokeRect(b.x, b.y, b.w, b.h);
+    // เลเบลฟิลด์มุมบนซ้ายของกรอบ
+    dctx.fillStyle = c.stroke;
+    dctx.font = "bold 11px Mali, sans-serif";
+    dctx.fillText(b.field, b.x+4, b.y+13);
+  });
+  drawTableGrid();           // เส้นแบ่งช่องจางๆ ในกรอบ TABLE_AREA
+  updateFormulaPreview();
 }
+
+/* วาดเส้นแบ่งช่องตาราง (จางๆ) ตามข้อมูลจริงในกรอบ — ดิ้นตามไฟล์ ไม่ฟิก
+   แถว = cluster ตาม item code (anchor) / คอลัมน์ = ช่องว่าง x ที่กว้างพอ */
+function drawTableGrid(){
+  const showGrid = $("#showGrid");
+  if(showGrid && !showGrid.checked) return;
+  const tbox = vmBoxes.find(b=>b.type==="table");
+  if(!tbox || !window.cachedTcItems) return;
+
+  const inBox = it => it.x>=tbox.x-1 && it.x<=tbox.x+tbox.w+1 && it.top>=tbox.y-1 && it.top<=tbox.y+tbox.h+1;
+  const inside = window.cachedTcItems.filter(inBox);
+  if(inside.length===0) return;
+
+  const isItem = makeItemMatcher();
+
+  // ---- แถว: cluster ตาม top, anchor = บรรทัดที่มี item code ----
+  const TOL = 4*RENDER_SCALE;
+  const rowLines = [];
+  for(const it of [...inside].sort((a,b)=>a.top-b.top)){
+    let L = rowLines.find(l=>Math.abs(l.top-it.top)<=TOL);
+    if(!L){ L={top:it.top, parts:[]}; rowLines.push(L); }
+    L.parts.push(it);
+  }
+  // เส้นแบ่งแถว = กึ่งกลางระหว่างแถวที่ขึ้น item ใหม่ (รายการใหม่)
+  dctx.save();
+  dctx.strokeStyle = "rgba(122,168,111,.55)";   // เขียวจาง
+  dctx.lineWidth = 1;
+  dctx.setLineDash([4,3]);
+  const anchorRows = rowLines.filter(L=>L.parts.some(p=>isItem(p.text)));
+  for(let i=1;i<anchorRows.length;i++){
+    const yMid = (anchorRows[i].top + anchorRows[i-1].top)/2;
+    dctx.beginPath(); dctx.moveTo(tbox.x, yMid); dctx.lineTo(tbox.x+tbox.w, yMid); dctx.stroke();
+  }
+
+  // ---- คอลัมน์: หา gap แนว x ที่กว้างพอในบรรทัด anchor ----
+  if(anchorRows.length){
+    // ใช้บรรทัด anchor แรกหา boundary คอลัมน์
+    const ref = anchorRows[0].parts.slice().sort((a,b)=>a.x-b.x);
+    const colBounds = [];
+    for(let i=1;i<ref.length;i++){
+      const gap = ref[i].x - (ref[i-1].x + estWidth(ref[i-1].text));
+      if(gap > 8*RENDER_SCALE){          // ช่องว่างกว้างพอ = ขอบคอลัมน์
+        colBounds.push((ref[i].x + ref[i-1].x + estWidth(ref[i-1].text))/2);
+      }
+    }
+    dctx.strokeStyle = "rgba(232,127,166,.4)";  // ชมพูจาง
+    for(const cx of colBounds){
+      dctx.beginPath(); dctx.moveTo(cx, tbox.y); dctx.lineTo(cx, tbox.y+tbox.h); dctx.stroke();
+    }
+  }
+  dctx.restore();
+}
+function estWidth(text){ return text.length * 5 * RENDER_SCALE; }  // ประมาณความกว้างตัวอักษร
+
+async function updateFormulaPreview() {
+  const tbox = vmBoxes.find(b => b.field === "TEXT_BLOCK");
+  const rawBox = $("#rawTextBox");
+  if(!tbox || !vmViewport) {
+    if(rawBox) rawBox.textContent = "(กรุณาวาดกรอบ TEXT_BLOCK บนเอกสาร...)";
+    return;
+  }
+  
+  try {
+    const W = vmViewport.width, H = vmViewport.height;
+    const inRect = (it,r)=> it.x>=r.x1-1 && it.x<=r.x2+1 && it.top>=r.y1-2 && it.top<=r.y2+2;
+    const r = { x1: tbox.x, y1: tbox.y, x2: tbox.x+tbox.w, y2: tbox.y+tbox.h };
+    
+    if(!window.cachedTcItems) return; 
+    
+    const insideItems = window.cachedTcItems.filter(it=>inRect(it,r)).sort((a,b)=> {
+      if (Math.abs(a.top - b.top) > 4) return a.top - b.top;
+      return a.x - b.x;
+    });
+    
+    let txt = "";
+    let lastTop = -1;
+    for(const it of insideItems) {
+      if(lastTop !== -1 && Math.abs(it.top - lastTop) > 4) txt += "\n";
+      else if(lastTop !== -1) txt += " ";
+      txt += it.text;
+      lastTop = it.top;
+    }
+    txt = txt.trim();
+    if(rawBox) rawBox.textContent = txt || "(ไม่พบข้อความในกรอบ)";
+
+    // SMART_FIELDS ใช้ข้อความทั้งหน้า (parseEngLine หา Eng ได้แม้กรอบไม่ครอบ)
+    const fullFlat = window.cachedTcItems
+      ? window.cachedTcItems.slice().sort((a,b)=> Math.abs(a.top-b.top)>4 ? a.top-b.top : a.x-b.x).map(it=>it.text).join(" ")
+      : txt;
+    runFormulaPreview(txt, fullFlat);
+  } catch(e) {}
+}
+
+function highlightRegex(str) {
+  let s = str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let out = "";
+  let i = 0;
+  while(i < s.length) {
+    if(s[i] === '\\' && i+1 < s.length) {
+      let n = s[i+1];
+      if(/[dsSwnW]/.test(n)) out += `<span class="hl-class">\\${n}</span>`;
+      else out += `<span class="hl-escape">\\${n}</span>`;
+      i+=2; continue;
+    }
+    if (/[()\[\]{}]/.test(s[i])) out += `<span class="hl-bracket">${s[i]}</span>`;
+    else if (/[?*+]/.test(s[i])) out += `<span class="hl-quantifier">${s[i]}</span>`;
+    else if (s[i] === '|') out += `<span class="hl-or">${s[i]}</span>`;
+    else out += s[i];
+    i++;
+  }
+  return out;
+}
+
+function initFormulaPane() {
+  const pats = getPatterns();
+  for (const k of Object.keys(DEFAULT_PATTERNS)) {
+    const el = $("#pat_" + k);
+    if (el) {
+      if(SMART_FIELDS.includes(k)){
+        // ระบบอัจฉริยะ — แสดง label, ปิดการแก้ไข, สีต่าง
+        el.dataset.raw = "";
+        el.innerHTML = `<span style="color:var(--ok); font-style:italic;">${SMART_LABEL}</span>`;
+        el.setAttribute("contenteditable","false");
+        el.style.background = "var(--okbg)";
+        el.style.cursor = "default";
+      } else {
+        const val = pats[k] || DEFAULT_PATTERNS[k] || "";
+        el.dataset.raw = val;
+        el.innerHTML = highlightRegex(val);
+        el.setAttribute("contenteditable","true");
+        el.style.background = "";
+        el.style.cursor = "";
+      }
+    }
+  }
+  updateFormulaPreview();
+}
+
+function runFormulaPreview(txt, fullFlat) {
+  const fields = ["PR_NUMBER", "ORDER_NUMBER", "PROJECT", "ENG_NAME", "DATE", "BRANCH"];
+  const customPats = {};
+  fields.forEach(f => {
+    const el = $("#pat_" + f);
+    if(el && el.dataset.raw) customPats[f] = el.dataset.raw.trim();
+  });
+
+  // ระบบอัจฉริยะ: ORDER/PROJECT/ENG อ่านจาก parseEngLine (ใช้ทั้งหน้าถ้ามี ไม่งั้นใช้ txt ในกรอบ)
+  const engSource = fullFlat || txt;
+  let smart = {eng:"",order:"",project:""};
+  if(/(?:Eng|วิศวกร|ผู้เบิก)\s/.test(engSource)) smart = parseEngLine(engSource);
+
+  const pats = { ...DEFAULT_PATTERNS, ...customPats };
+  fields.forEach(f => {
+    const resEl = $("#res_" + f);
+    if(!resEl) return;
+    let val = "-";
+    if(SMART_FIELDS.includes(f)){
+      // ใช้ผลจาก parseEngLine
+      if(f==="ORDER_NUMBER") val = smart.order || "-";
+      if(f==="PROJECT")      val = smart.project || "-";
+      if(f==="ENG_NAME")     val = smart.eng || "-";
+    } else {
+      try {
+        const m = txt.match(new RegExp(pats[f], "i"));
+        if(m) {
+          val = (m[1] || m[0]).trim();
+          if(f==="DATE") val = fmtDate(val);
+        }
+      } catch(e) { val = "Error"; }
+    }
+    resEl.textContent = val;
+  });
+}
+
 function vmNorm(b){ const W=drawCanvas.width,H=drawCanvas.height;
   return {field:b.field,type:b.type,x:b.x/W,y:b.y/H,w:b.w/W,h:b.h/H}; }
 function vmDenorm(n){ const W=drawCanvas.width,H=drawCanvas.height;
@@ -683,18 +1351,22 @@ $("#vmSaveLS").onclick = ()=>{
        vmStatus(`เซฟ ${vmBoxes.length} กรอบลงเบราว์เซอร์แล้ว 💕`); refreshModeHint(); }
   catch(e){ vmStatus("เซฟไม่สำเร็จ: "+e.message,false); }
 };
-$("#vmLoadLS").onclick = ()=>{
+const __vmLoadLS=$("#vmLoadLS");
+if(__vmLoadLS) __vmLoadLS.onclick = ()=>{
   const cfg=loadedConfig(); if(!cfg){ vmStatus("ไม่พบ config ในเบราว์เซอร์",false); return; }
   vmApply(cfg); vmStatus("โหลด config จากเบราว์เซอร์แล้ว");
 };
-$("#vmExport").onclick = ()=>{
+const __vmExport=$("#vmExport");
+if(__vmExport) __vmExport.onclick = ()=>{
   const blob=new Blob([JSON.stringify(vmConfig(),null,2)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
   a.download="config.json"; a.click(); URL.revokeObjectURL(a.href);
   vmStatus("Export config.json แล้ว 🎀");
 };
-$("#vmImport").onclick = ()=>$("#vmImportInput").click();
-$("#vmImportInput").onchange = async e=>{
+const __vmImport=$("#vmImport");
+if(__vmImport) __vmImport.onclick = ()=>$("#vmImportInput")?.click();
+const __vmImportInput=$("#vmImportInput");
+if(__vmImportInput) __vmImportInput.onchange = async e=>{
   const file=e.target.files[0]; if(!file) return;
   try{ vmApply(JSON.parse(await file.text())); vmStatus("Import config สำเร็จ"); }
   catch(err){ vmStatus("ไฟล์ไม่ถูกต้อง: "+err.message,false); }
@@ -718,7 +1390,104 @@ $("#vmClear").onclick = ()=>{
   vmStatus("ล้างแล้ว — กลับไปโหมดอัตโนมัติ");
 };
 
+// ตั้งค่าจำนวนหลักรหัสสินค้า — เซฟตอนพิมพ์ แล้ว preview ใหม่
+const __itemDigits = $("#itemDigits");
+if(__itemDigits){
+  try{ __itemDigits.value = (localStorage.getItem("pr_cutie_item_digits")||""); }catch(e){}
+  __itemDigits.oninput = () => {
+    try{ localStorage.setItem("pr_cutie_item_digits", __itemDigits.value.trim()); }catch(e){}
+    vmRedraw();
+  };
+}
+// toggle เส้นแบ่งช่อง
+const __showGrid = $("#showGrid");
+if(__showGrid) __showGrid.onchange = () => vmRedraw();
+
 vmList(); refreshModeHint();
+
+$("#btnSavePatterns").onclick = () => {
+  const newPats = {};
+  for (const k of Object.keys(DEFAULT_PATTERNS)) {
+    if(SMART_FIELDS.includes(k)) continue;          // ไม่บันทึกฟิลด์อัจฉริยะ (ใช้ parseEngLine เสมอ)
+    const el = $("#pat_" + k);
+    if (el && el.dataset.raw) newPats[k] = el.dataset.raw.trim();
+  }
+  localStorage.setItem("pr_cutie_patterns_v5", JSON.stringify(newPats));
+  const status = $("#patStatus");
+  status.textContent = "บันทึกสำเร็จ! (ORDER/PROJECT/ENG ใช้ระบบอัจฉริยะเสมอ)";
+  setTimeout(() => status.textContent = "", 3500);
+  updateFormulaPreview();
+};
+
+$("#btnResetPatterns").onclick = () => {
+  // ล้างสูตรที่บันทึกไว้ "ทุกเวอร์ชัน" (v3, v4, v5 หรืออนาคต) → กลับมาใช้สูตรจริงเสมอ
+  try {
+    const toRemove = [];
+    for(let i=0;i<localStorage.length;i++){
+      const key = localStorage.key(i);
+      if(key && key.indexOf("pr_cutie_patterns") === 0) toRemove.push(key);
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
+  } catch(e){}
+  initFormulaPane();
+  const status = $("#patStatus");
+  status.textContent = "✓ คืนค่าเริ่มต้นแล้ว — ใช้สูตรจริงทั้งหมด";
+  setTimeout(() => status.textContent = "", 3500);
+};
+
+function __initAll(){
+  initFormulaPane();
+  
+  // Resizer logic
+  const grid = document.querySelector('.grid-mapping');
+  const res1 = document.getElementById('resize-1');
+  const res2 = document.getElementById('resize-2');
+  
+  let isResizing = false;
+  let activeResizer = null;
+  let startX = 0;
+  let colWidths = [];
+
+  const mousedown = (e, idx) => {
+    isResizing = true;
+    activeResizer = idx;
+    startX = e.clientX;
+    const style = window.getComputedStyle(grid);
+    colWidths = style.gridTemplateColumns.split(' ').map(parseFloat);
+    document.addEventListener('mousemove', mousemove);
+    document.addEventListener('mouseup', mouseup);
+    if(idx===0) res1.classList.add('active');
+    else res2.classList.add('active');
+    e.preventDefault();
+  };
+
+  if(res1) res1.addEventListener('mousedown', (e) => mousedown(e, 0));
+  if(res2) res2.addEventListener('mousedown', (e) => mousedown(e, 1));
+
+  const mousemove = (e) => {
+    if (!isResizing) return;
+    const dx = e.clientX - startX;
+    if (activeResizer === 0) {
+      const newW1 = Math.max(200, Math.min(600, colWidths[0] + dx));
+      grid.style.gridTemplateColumns = `${newW1}px 12px 1fr 12px ${colWidths[4]}px`;
+    } else if (activeResizer === 1) {
+      const newW3 = Math.max(200, Math.min(500, colWidths[4] - dx));
+      grid.style.gridTemplateColumns = `${colWidths[0]}px 12px 1fr 12px ${newW3}px`;
+    }
+  };
+
+  const mouseup = () => {
+    isResizing = false;
+    if(res1) res1.classList.remove('active');
+    if(res2) res2.classList.remove('active');
+    document.removeEventListener('mousemove', mousemove);
+    document.removeEventListener('mouseup', mouseup);
+  };
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', __initAll);
+} else { __initAll(); }
+
 </script>
 </body>
 </html>
